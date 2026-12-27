@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo Offerte</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<!--
+  PROTOTIPO THROWAWAY — ticket #253 (mappa #248). Non è codice di produzione.
+  Domanda: da dove si avvia la ricerca di Offerte e come appaiono i risultati?
+  Annunci, venditori e prezzi sono INVENTATI. Apri con doppio click.
+  Varianti via URL: ?ingressi=A|B|C&risultati=A|B|C&caso=ok|...
+-->
+<style>
+:root{--deep:#08090A;--raised:#141A1D;--card:rgba(255,255,255,.02);--b1:rgba(255,255,255,.06);--b2:rgba(255,255,255,.08);--b3:rgba(255,255,255,.14);
+--t:#F2F4F5;--t2:rgba(242,244,245,.66);--t3:rgba(242,244,245,.5);--t4:rgba(242,244,245,.38);--accent:#22B8CF;--al:#5AD3E4;--amber:#E9A23B;--red:#FF8A8D;
+--pbg:#F6F5F2;--pfg:#1B1D1F;--pm:#6B6F73;--pl:#E3E1DC;--pa:#0E7C8C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pbg);color:var(--pfg);font:14px/1.5 'Space Grotesk',system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.wrap{display:grid;grid-template-columns:390px 1fr;gap:36px;max-width:1240px;margin:0 auto;padding:24px 24px 90px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.phone{position:relative!important}}
+h1{font-size:22px;margin:6px 0 4px}.lead{color:var(--pm);margin:0 0 18px;max-width:640px}
+.tag{font-size:11px;font-weight:600;background:#1B1D1F;color:#F6F5F2;padding:3px 9px;border-radius:99px}
+.phone{position:sticky;top:16px;width:390px;height:800px;border-radius:52px;background:#000;padding:12px;align-self:start}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--deep);color:var(--t);font-size:13px}
+.status{position:absolute;inset:0 0 auto;height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font-weight:600;background:var(--deep);z-index:5}
+.abar{position:absolute;top:46px;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:5;background:var(--deep);font-size:18px;font-weight:500}
+.abar .sp{flex:1}.abar button{color:var(--accent);font-size:13px;font-weight:500;min-height:36px;display:flex;align-items:center;gap:5px}
+.abar .bk{font-size:24px;color:var(--t);padding-right:4px}
+.body{position:absolute;inset:92px 0 0;overflow:auto;padding:6px 16px 40px}.body.nav{bottom:72px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:72px;border-top:1px solid var(--b1);display:flex;justify-content:space-around;padding-top:12px;font-size:10.5px;color:var(--t3);background:#0E1113}
+.bnav button{height:34px}.bnav .on{color:var(--accent)}
+.sh{font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--t3);margin:20px 0 10px}
+.c{border:1px solid var(--b2);background:var(--card);border-radius:14px;padding:13px}
+.amb{border-color:rgba(233,162,59,.32);background:rgba(233,162,59,.08)}.acc{border-color:rgba(34,184,207,.4);background:rgba(34,184,207,.07)}
+.am{color:var(--amber)}.ac{color:var(--accent)}.m{color:var(--t3)}.s{font-size:11.5px}.b{font-weight:600}
+.row{display:flex;align-items:center;gap:11px}.g1{flex:1;min-width:0}.sb{justify-content:space-between}
+.btn{height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px;width:100%;border:1px solid var(--b3)}
+.btn.p{background:var(--accent);color:var(--deep);border:0}.btn.sm{height:36px;font-size:12.5px;border-radius:10px}
+.btn+.btn{margin-top:8px}.row>.btn+.btn{margin-top:0}
+.lk{color:var(--accent);font-weight:500;padding:9px 0;display:inline-block}
+.gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.gr button{aspect-ratio:1;border-radius:6px;font:500 11px 'IBM Plex Mono';text-align:center;border:1px solid rgba(34,184,207,.3);background:rgba(34,184,207,.16);color:var(--al)}
+.gr .mi{border-color:rgba(233,162,59,.4);background:rgba(233,162,59,.1);color:var(--amber)}
+.cv{border-radius:7px;background:linear-gradient(155deg,#35515a,#1b2529 60%,#5a3b1d);flex:none;width:44px;height:62px;overflow:hidden}
+.cv.sho{background:linear-gradient(155deg,#4b3a59,#20202a 60%,#27504a)}.cv.xl{width:104px;height:150px}.cv.l{width:66px;height:94px}
+.chip{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10.5px;background:rgba(255,255,255,.07);color:var(--t2);margin:3px 4px 0 0}
+.chip.am{background:rgba(233,162,59,.14);color:var(--amber)}.chip.ac{background:rgba(34,184,207,.15);color:var(--al)}
+.tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.pr{text-align:right;white-space:nowrap}.pr b{font-size:16px;font-weight:600;display:block;line-height:1.2}
+.hrt{width:38px;height:44px;text-align:center;font-size:20px;color:var(--t3);flex:none}.hrt.on{color:var(--accent)}
+.of{padding:11px 0;border-bottom:1px solid var(--b1)}.of:last-child{border:0}
+.src{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px;font-size:17px;font-weight:600}
+.panel1{border:1px solid var(--b3);border-radius:18px;padding:14px;margin-top:14px;background:rgba(255,255,255,.025)}
+.big{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.fl{display:flex;gap:5px;flex-wrap:nowrap;margin:10px 0 2px}.fl button{border:1px solid var(--b2);border-radius:99px;padding:7px 9px;font-size:11.5px;white-space:nowrap;color:var(--t2)}.fl .on{background:var(--accent);color:var(--deep);border-color:var(--accent)}
+.tabs{display:flex;border:1px solid var(--b2);border-radius:12px;padding:3px;margin:10px 0}.tabs button{flex:1;text-align:center;padding:9px 4px;border-radius:9px;color:var(--t3);font-weight:500}.tabs .on{background:rgba(255,255,255,.1);color:var(--t)}
+.sk{height:62px;border-radius:12px;background:rgba(255,255,255,.05);margin:8px 0;animation:p 1.1s infinite alternate}@keyframes p{to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--raised);border-radius:22px 22px 0 0;padding:18px 18px 28px;max-height:88%;overflow:auto}
+.sheet h2{font-size:18px;margin:0 0 12px;font-weight:600}
+label{display:block;font-size:11.5px;color:var(--t3);margin-bottom:10px}
+input,select{display:block;width:100%;height:44px;margin-top:4px;border-radius:11px;border:1px solid var(--b3);background:#0E1113;color:var(--t);font:14px 'Space Grotesk';padding:0 12px}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:#F2F4F5;color:#08090A;border-radius:12px;padding:11px 14px;z-index:40}
+.web{position:absolute;inset:0;background:#fff;color:#222;z-index:30;padding:64px 20px;font-size:15px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--b1)}.kv span:first-child{color:var(--t3)}
+.panel section{background:#fff;border:1px solid var(--pl);border-radius:14px;padding:15px 18px;margin-bottom:14px}.panel h3{margin:0 0 8px;font-size:14px}
+.pb{border:1px solid var(--pl);border-radius:10px;padding:7px 11px;margin:0 6px 6px 0;font-weight:500;font-size:13px}.pb.on{background:var(--pa);color:#fff;border-color:var(--pa)}
+.desc{color:var(--pm);font-size:13px;margin:4px 0 0}.panel ol{margin:0;padding-left:19px}.panel li{margin-bottom:6px}
+.sw{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1B1D1F;color:#fff;border-radius:99px;padding:6px 8px;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:99;white-space:nowrap}.sw button{padding:5px 14px;font-size:18px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="phone"><div class="screen" id="ph"></div></div>
+ <div class="panel">
+  <span class="tag">Prototipo usa e getta, annunci inventati</span>
+  <h1>Ricerca delle Offerte</h1>
+  <p class="lead">Ingressi e risultati si scelgono separatamente. Il telefono si può toccare; Scansiona, Impostazioni e Modifica scheda sono solo di contorno.</p>
+  <section><h3>Ingressi</h3><div id="vi"></div></section>
+  <section><h3>Risultati</h3><div id="vr"></div></section>
+  <section><h3>Vai a</h3><div id="go"></div></section>
+  <section><h3>Caso mostrato nei risultati</h3><div id="vc"></div></section>
+  <section><h3>Su cosa reagire</h3><ol>
+   <li><b>Numero mancante</b>: il tocco cerca subito, chiede conferma o passa da un elenco?</li>
+   <li><b>Ricerca a mano</b>: in Collezione, in Cerca accanto all'Assistente o in Home?</li>
+   <li><b>Fonti</b>: una sotto l'altra, una alla volta, o riquadri chiusi con la sola migliore?</li>
+   <li><b>Tocco su un'Offerta</b>: apre subito il sito o prima un dettaglio?</li>
+   <li><b>Salvataggio</b>: cuore sulla riga, pulsante con testo o solo nel dettaglio?</li>
+   <li>Un'Offerta mostra troppo o troppo poco? Gli avvisi si leggono senza appesantire?</li>
+  </ol></section>
+ </div>
+</div>
+<div class="sw"><button aria-label="Variante precedente" onclick="cyc(-1)">‹</button><span id="swl"></span><button aria-label="Variante successiva" onclick="cyc(1)">›</button></div>
+<script>
+const IN={A:['Diretto','Il tocco su un numero mancante cerca subito. Nella Scheda un pulsante sotto i dati. Ricerca a mano dalla barra di Collezione.'],
+ B:['Con conferma','Il tocco su un numero mancante apre un foglio con "Cerca Offerte". Nella Scheda un comando in alto. Ricerca a mano nella tab Cerca, accanto all\'Assistente: resta utile anche con l\'AI spenta.'],
+ C:['Elenco dei mancanti','La griglia resta com\'è; il riquadro "Ti mancano" diventa un elenco con un pulsante per numero. Nella Scheda un riquadro dedicato. Ricerca a mano da un riquadro in Home.']};
+const RI={A:['Elenco continuo','Le due fonti una sotto l\'altra. Righe compatte, cuore sulla riga, il tocco apre subito il sito.'],
+ B:['Una fonte alla volta','Una scheda per fonte, con la migliore in grande. Il tocco apre un dettaglio, da cui si salva o si va al sito.'],
+ C:['Riquadri con la migliore','Un riquadro per fonte che mostra solo la migliore, con pulsanti scritti. Il resto si apre su richiesta.']};
+const CA={ok:'Tutto bene',carica:'Shopify ancora in caricamento',ebayko:'eBay non risponde',quota:'Quota eBay esaurita',dubbi:'Solo da verificare',scarti:'Solo scartati',zero:'Nessun annuncio',tutteko:'Falliscono entrambe',offline:'Senza rete',riuso:'Senza rete, risultati recenti'};
+const q0=new URLSearchParams(location.search),pick=(k,o,d)=>o[q0.get(k)]?q0.get(k):d;
+const S={ing:pick('ingressi',IN,'A'),ris:pick('risultati',RI,'A'),caso:pick('caso',CA,'ok'),pag:q0.get('pagina')||'serie',da:'serie',q:{t:'Dylan Dog',n:'27',l:'Italiano'},f:{ue:0,sp:0,co:''},tab:'ebay',ap:{},salv:{},sheet:null,web:null,toast:null};
+// p prezzo EUR, s spedizione (null ignota), o prezzo originale, ue true/false/null (paese ignoto), e esito
+const D=[
+{id:1,f:'ebay',t:'{T} n. {N} originale prima edizione Bonelli',p:6.5,s:4.9,ue:true,pa:'Italia',v:'edicola_storica',c:'Usato'},
+{id:2,f:'ebay',t:'{T} #{N} ottimo stato',p:5,s:2.5,ue:false,pa:'Regno Unito',v:'albion-comics',c:'Usato'},
+{id:3,f:'ebay',t:'{T} N°{N} Sergio Bonelli Editore, da collezione, con bollino',p:9,s:5.2,ue:true,pa:'Italia',v:'fumettomania.to',c:'Usato'},
+{id:4,f:'ebay',t:'{T} nr {N} variant cover fiera',p:19.9,s:0,ue:true,pa:'Italia',v:'variant_corner',c:'Nuovo',va:1},
+{id:5,f:'ebay',t:'{T} {N}',p:4,s:null,ue:true,pa:'Francia',v:'bd-occasion',c:'Usato',ln:1},
+{id:6,f:'ebay',e:'dub',t:'Lotto {T} dal 20 al 35, scegli il numero',p:1.2,s:4.9,ue:true,pa:'Italia',v:'lotti_fumetti',c:'Usato',mo:'Lotto: prezzo dell\'annuncio, non del singolo albo'},
+{id:7,f:'ebay',e:'dub',t:'{T} {N} seconda ristampa',p:3.5,s:4.5,ue:true,pa:'Italia',v:'carta.vecchia',c:'Usato',mo:'Ristampa'},
+{id:8,f:'ebay',e:'sca',t:'{T} n. 127',mo:'Altro numero'},{id:9,f:'ebay',e:'sca',t:'{T} {N} édition française',mo:'Altra lingua'},{id:10,f:'ebay',e:'sca',t:'Poster {T} {N}',mo:'Non è un fumetto'},
+{id:11,f:'sho',t:'{T} {N}, Sergio Bonelli',p:7,s:5.9,ue:null,v:'Fumetteria Il Covo',c:'Usato'},
+{id:12,f:'sho',t:'{T} #{N} (Italian edition)',p:12.02,o:'13 USD',s:9.5,ue:null,v:'Longbox Imports',c:'Usato'},
+{id:13,f:'sho',t:'{T} n.{N}',p:4.5,s:null,ue:null,v:'Libreria del Porto',c:'Nuovo'},
+{id:14,f:'sho',e:'dub',t:'{T} Color Fest {N}',p:5.9,s:4,ue:null,v:'Nuvole Parlanti',c:'Nuovo',mo:'Forse una serie affine'},
+{id:15,f:'sho',e:'sca',t:'Puzzle {T}',mo:'Non è un fumetto'}];
+const N={ebay:'eBay',sho:'Shopify'},eur=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const T=o=>esc(o.t.replace('{T}',S.q.t).replace('{N}',S.q.n).replace(/\s+/g,' ')),nome=()=>esc((S.q.t+' '+S.q.n).trim());
+const stato=f=>{const c=S.caso;if(c=='carica'&&f=='sho')return'carica';if(c=='ebayko'&&f=='ebay')return'ko';if(c=='quota'&&f=='ebay')return'quota';if(c=='tutteko'||c=='offline')return'ko';return'ok'};
+function dati(f){let l=stato(f)=='ok'&&S.caso!='zero'?D.filter(o=>o.f==f):[];
+ if(S.caso=='dubbi')l=l.filter(o=>o.e);if(S.caso=='scarti')l=l.filter(o=>o.e=='sca');
+ const ok=o=>(!S.f.ue||o.ue===true)&&(!S.f.sp||o.s!=null)&&(!S.f.co||o.c==S.f.co);
+ const sr=(a,b)=>(a.s==null)-(b.s==null)||(a.p+(a.s||0))-(b.p+(b.s||0));
+ const tu=l.filter(o=>!o.e),cor=tu.filter(ok).sort(sr),du=l.filter(o=>o.e=='dub'),dub=du.filter(ok).sort(sr);
+ const kn=cor.filter(o=>o.s!=null),best=(f=='ebay'&&kn.find(o=>o.ue))||kn[0];
+ return{cor,dub,best,sca:l.filter(o=>o.e=='sca'),nasc:tu.length+du.length-cor.length-dub.length}}
+const tot=o=>`${o.o?'circa ':''}${eur(o.p+(o.s||0))}`;
+const sped=o=>o.s==null?'<span class="am">+ spedizione da verificare</span>':o.s==0?'spedizione gratuita':`${eur(o.p)} + ${eur(o.s)} sped.`;
+const avv=o=>(o.e?`<span class="chip am">${o.mo}</span>`:'')+(o.va?'<span class="chip">Variant</span>':'')+(o.ln?'<span class="chip">Lingua non dichiarata</span>':'')+(o.ue===false?'<span class="chip am">Da fuori UE: possibili dazi e IVA</span>':'')+(o.o?`<span class="chip">Prezzo originale ${o.o}</span>`:'');
+const chi=o=>`${esc(o.v)}${o.pa?', '+o.pa:''} · ${o.c}`;
+const hrt=o=>`<button class="hrt ${S.salv[o.id]?'on':''}" aria-label="${S.salv[o.id]?'Togli dalle':'Salva nelle'} Offerte preferite" onclick="salva(${o.id},event)">${S.salv[o.id]?'♥':'♡'}</button>`;
+const riga=(o,cuore=1,az='web')=>`<div class="of row"><button class="row g1" onclick="${az}(${o.id})"><span class="cv ${o.f}"></span><span class="g1"><span class="tt">${T(o)}</span><span class="m s">${chi(o)}</span><br>${avv(o)}</span><span class="pr s m"><b style="color:var(--t)">${tot(o)}</b>${o.s==null?'<span class="am">+ spedizione<br>da verificare</span>':o.s==0?'sped. gratuita':'sped. '+eur(o.s)+' incl.'}</span></button>${cuore?hrt(o):''}</div>`;
+const sca=(f,d)=>d.sca.length?`<button class="lk" onclick="tog('sca${f}')">${S.ap['sca'+f]?'Nascondi':'Mostra'} ${d.sca.length} ${d.sca.length==1?'annuncio scartato':'annunci scartati'}</button>`+(S.ap['sca'+f]?d.sca.map(o=>`<button class="of row sb" style="width:100%" onclick="web(${o.id})"><span class="m g1">${T(o)}</span><span class="s m">${o.mo} ↗</span></button>`).join(''):''):'';
+const paese='<div class="s am" style="margin:2px 0 8px">Paese del venditore non indicato: possibili dazi e IVA</div>';
+function guasto(f){const s=stato(f);if(s=='carica')return'<div class="sk"></div><div class="sk"></div><span class="m s">Cerco su '+N[f]+'…</span>';
+ if(s=='quota')return'<div class="c amb"><b>Limite giornaliero raggiunto</b><br><span class="m">eBay torna disponibile alle 9:00.</span></div>';
+ if(s=='ko')return`<div class="c amb row"><span class="g1">${N[f]} non ha risposto: potrebbero esserci altre Offerte.</span><button class="ac b" onclick="riprova()">Riprova</button></div>`;return''}
+const vuota=(f,d)=>d.nasc?`<p class="m">I filtri nascondono ${d.nasc} Offerte${S.f.ue&&f=='sho'?': Shopify non indica il paese del venditore':''}.</p>`:`<p class="m">Nessuna Offerta corrisponde a ${nome()}.</p>`;
+const dubT=(d,az,c=1)=>d.dub.length?`<div class="sh">Da verificare</div>${d.dub.map(o=>riga(o,c,az)).join('')}`:'';
+const altri=pri=>S.caso=='offline'||S.caso=='riuso'?'':`<div class="sh">Cerca anche su</div><div class="row">${['Vinted','Subito'].map(x=>`<button class="btn sm ${pri?'p':''}" onclick="sito('${x}')">${x} ↗</button>`).join('')}</div>`;
+const nota=()=>'<p class="m s" style="margin:18px 0 0">"La migliore" vale fra gli annunci letti ora, spedizione inclusa. L\'acquisto avviene sul sito.</p>';
+function sezA(f){const d=dati(f);let h=`<div class="src"><span>${N[f]}</span><span class="m s">${d.cor.length?d.cor.length+' Offerte':''}</span></div>`;if(stato(f)!='ok')return h+guasto(f);
+ if(f=='sho'&&(d.cor.length||d.dub.length))h+=paese;if(!d.cor.length)h+=vuota(f,d);
+ if(d.best)h+=`<div class="c acc" style="padding:4px 4px 4px 11px"><div class="s ac b" style="padding-top:7px">La migliore su ${N[f]}</div>${riga(d.best)}</div>`;
+ return h+d.cor.filter(o=>o!=d.best).map(o=>riga(o)).join('')+dubT(d,'web')+sca(f,d)}
+function sezB(){const f=S.tab,d=dati(f);let h=`<div class="tabs">${['ebay','sho'].map(x=>`<button class="${x==f?'on':''}" onclick="S.tab='${x}';r()">${N[x]} ${stato(x)=='ok'?dati(x).cor.length:stato(x)=='carica'?'…':'!'}</button>`).join('')}</div>`;
+ if(stato(f)!='ok')return h+guasto(f);if(f=='sho'&&(d.cor.length||d.dub.length))h+=paese;if(!d.cor.length)h+=vuota(f,d);const o=d.best;
+ if(o)h+=`<button class="c acc row" style="width:100%;align-items:flex-start" onclick="det(${o.id})"><span class="cv xl ${f}"></span><span class="g1"><span class="ac b s">La migliore su ${N[f]}</span><br><span class="big">${tot(o)}</span><br><span class="m s">${sped(o)}</span><br><span class="tt" style="margin:8px 0 4px">${T(o)}</span><span class="m s">${chi(o)}</span><br>${avv(o)}</span></button>`;
+ return h+d.cor.filter(x=>x!=o).map(x=>riga(x,0,'det')).join('')+dubT(d,'det',0)+sca(f,d)}
+function sezC(f){const d=dati(f),o=d.best,k='al'+f,n=d.cor.length+d.dub.length-(o?1:0);let h=`<div class="panel1"><div class="row sb b" style="font-size:16px;margin-bottom:8px">${N[f]}</div>`;if(stato(f)!='ok')return h+guasto(f)+'</div>';
+ if(f=='sho'&&n)h+=paese;if(!d.cor.length)h+=vuota(f,d);
+ if(o)h+=`<div class="row" style="align-items:flex-start"><span class="cv l ${f}"></span><div class="g1"><span class="ac s b">La migliore</span><div class="big">${tot(o)}</div><div class="m s">${sped(o)}</div><div class="tt" style="margin-top:5px">${T(o)}</div><div class="m s">${chi(o)}</div>${avv(o)}</div></div><div class="row" style="margin-top:12px"><button class="btn sm" onclick="salva(${o.id})">${S.salv[o.id]?'♥ Salvata':'♡ Salva'}</button><button class="btn sm p" onclick="web(${o.id})">Apri su ${N[f]} ↗</button></div>`;
+ if(n)h+=`<button class="lk" onclick="tog('${k}')">${S.ap[k]?'Chiudi':'Vedi altre '+n+(d.dub.length?`, ${d.dub.length} da verificare`:'')}</button>`;
+ if(S.ap[k])h+=d.cor.filter(x=>x!=o).map(x=>riga(x)).join('')+dubT(d,'web');
+ return h+(S.ap[k]||!n?sca(f,d):'')+'</div>'}
+function ris(){const c=S.caso;let h=`<div class="row sb"><div class="g1"><div style="font-size:21px;font-weight:600">${nome()}</div><div class="m s">${S.q.l=='Qualsiasi'?'Qualsiasi lingua':S.q.l}</div></div>${c=='offline'||c=='tutteko'?'':`<button class="lk" onclick="S.sheet='mod';r()">Modifica ricerca</button>`}</div>`;
+ if(c=='offline')return h+`<div class="c amb" style="margin-top:20px"><b>Connessione assente</b><p class="m">Per cercare Offerte serve la rete. Quando torna, premi Riprova.</p><button class="btn sm" onclick="riprova()">Riprova</button></div>`;
+ if(c=='tutteko')return h+`<div class="c amb" style="margin-top:20px"><b>Non riesco a cercare Offerte in questo momento</b><p class="m">Le fonti non rispondono. Riprova fra poco.</p><button class="btn sm" onclick="riprova()">Riprova</button></div>`+altri(1);
+ if(c=='riuso')h+='<div class="c amb" style="margin-top:10px">Connessione assente. Risultati di 4 minuti fa.</div>';
+ if(c=='zero')return h+`<h2 style="margin:28px 0 6px;font-size:18px">Nessuna Offerta trovata</h2><p class="m">Né eBay né Shopify hanno annunci per ${nome()}.</p>`+altri(1);
+ if(c=='scarti'){const n=dati('ebay').sca.length+dati('sho').sca.length;return h+`<h2 style="margin:28px 0 6px;font-size:18px">Nessuna Offerta corrisponde a ${nome()}</h2><p class="m">${n} annunci letti, tutti diversi dal fumetto cercato.</p>`+altri(1)+['ebay','sho'].map(f=>`<div class="src">${N[f]}</div>`+sca(f,dati(f))).join('')}
+ const F=(k,v,l)=>`<button class="${S.f[k]==v?'on':''}" aria-pressed="${S.f[k]==v}" onclick="S.f.${k}=S.f.${k}==${JSON.stringify(v).replace(/"/g,"'")}?'':${JSON.stringify(v).replace(/"/g,"'")};r()">${l}</button>`;
+ h+=`<div class="fl">${F('ue',1,'Venditori UE')}${F('sp',1,'Spedizione nota')}${F('co','Nuovo','Nuovo')}${F('co','Usato','Usato')}</div>`;
+ return h+(S.ris=='A'?sezA('ebay')+sezA('sho'):S.ris=='B'?sezB():sezC('ebay')+sezC('sho'))+altri()+nota()}
+const MI=[12,27,31,44],TOT=49;
+const form=(b)=>`<label>Titolo o Serie<input id="ft" value="${esc(S.q.t)}"></label><div class="row"><label class="g1">Numero (facoltativo)<input id="fn" inputmode="decimal" value="${esc(S.q.n)}"></label><label class="g1">Lingua<select id="fl">${['Qualsiasi','Italiano','Inglese','Francese','Giapponese'].map(l=>`<option ${l==S.q.l?'selected':''}>${l}</option>`).join('')}</select></label></div><button class="btn p" onclick="invia()">${b}</button>`;
+const P={
+serie(){return['Serie','',`<div class="row" style="align-items:flex-start"><span class="cv l"></span><div><div style="font-size:24px;font-weight:600">Dylan Dog</div><div class="m">Sergio Bonelli · dal 1986 · ${TOT} numeri usciti</div></div></div><div class="sh">Numeri</div><div class="gr">${Array.from({length:TOT},(_,i)=>i+1).map(n=>`<button class="${MI.includes(n)?'mi':''}" onclick="num(${n})">${n}</button>`).join('')}</div>`+
+ (S.ing=='C'?`<div class="sh">Ti mancano ${MI.length} numeri</div><div class="c amb" style="padding:4px 13px">${MI.map(n=>`<div class="of row sb"><span class="b">Dylan Dog ${n}</span><button class="ac b" style="padding:6px 0" onclick="cerca('Dylan Dog',${n},'Italiano','serie')">Cerca Offerte</button></div>`).join('')}</div>`:`<div class="c amb" style="margin-top:16px"><b class="am">Ti mancano ${MI.length} numeri</b><div class="m">${MI.join(', ')}</div>${S.ing=='A'?'<div class="s" style="margin-top:6px">Tocca un numero mancante per cercarne le Offerte.</div>':''}</div>`)]},
+scheda(){const go="cerca('Dylan Dog',26,'Italiano','scheda')";return['Scheda',S.ing=='B'?`<button onclick="${go}">Cerca Offerte</button>`:'',`<div class="row" style="align-items:flex-start"><span class="cv xl"></span><div><div style="font-size:22px;font-weight:600;line-height:1.15">Dopo mezzanotte</div><div class="ac" style="margin:6px 0">Dylan Dog 26</div><div class="m">Sergio Bonelli<br>Novembre 1988<br>Italiano</div></div></div><div style="margin-top:16px">${S.ing=='A'?`<button class="btn p" onclick="${go}">Cerca Offerte</button>`:''}<button class="btn">Modifica scheda</button></div>${S.ing=='C'?`<div class="sh">Offerte</div><button class="c row sb" style="width:100%" onclick="${go}"><span><b>Cerca altre copie in vendita</b><br><span class="m s">eBay e Shopify</span></span><span class="ac">›</span></button>`:''}<div class="sh">Copie (1)</div><div class="c"><span class="chip ac">Posseduta</span><div class="kv"><span>Condizione</span><span>Ottimo</span></div><div class="kv"><span>Prezzo</span><span>4,00 €</span></div></div>`]},
+collezione(){return['Collezione',S.ing=='A'?'<button onclick="S.sheet=\'mano\';S.q={t:\'\',n:\'\',l:\'Qualsiasi\'};r()">Cerca Offerte</button>':'',`<div class="c m">Filtra la collezione</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">${Array(9).fill('<span class="cv" style="width:auto;height:150px"></span>').join('')}</div>`,1]},
+cerca(){if(S.ing!='B')return['Cerca','','<p class="m" style="margin-top:120px;text-align:center">Chat dell\'Assistente, invariata in questa variante.</p>',1];const o=S.segm!='ass';return['Cerca','',`<div class="tabs"><button class="${o?'':'on'}" onclick="S.segm='ass';r()">Assistente</button><button class="${o?'on':''}" onclick="S.segm='off';r()">Offerte</button></div>`+(o?`<p class="m">Cerca un fumetto in vendita, anche se non è nella tua collezione.</p>${form('Cerca Offerte')}`:'<p class="m" style="margin-top:100px;text-align:center">Chat dell\'Assistente</p>'),1]},
+home(){return['Home','',`<div class="row"><div class="c g1"><div class="big">162</div><span class="m s">fumetti</span></div><div class="c g1"><div class="big am">31</div><span class="m s">numeri mancanti</span></div></div>${S.ing=='C'?`<div class="sh">Cerca Offerte</div><div class="c">${form('Cerca')}</div>`:''}<div class="sh">Serie da completare</div><button class="c" style="width:100%" onclick="vai('serie')"><b>Dylan Dog</b><br><span class="m">Mancano ${MI.slice(0,3).join(', ')} e altri 1</span></button>`,1]},
+ris(){return['Offerte',S.caso=='offline'||S.caso=='tutteko'||S.caso=='riuso'?'':'<button onclick="riprova()">Aggiorna</button>',ris()]}};
+function sheet(){const s=S.sheet;if(!s)return'';let h='';
+ if(s=='mod')h=`<h2>Modifica ricerca</h2><p class="m">Vale solo per questa ricerca, non cambia la tua collezione.</p>${form('Cerca')}`;
+ else if(s=='mano')h=`<h2>Cerca Offerte</h2>${form('Cerca')}`;
+ else if(s.num)h=`<h2>Dylan Dog ${s.num}</h2><p class="m">Non è nella tua collezione.</p><button class="btn p" onclick="cerca('Dylan Dog',${s.num},'Italiano','serie')">Cerca Offerte</button>`;
+ else{const o=D.find(x=>x.id==s.det);h=`<div class="row" style="align-items:flex-start;margin-bottom:12px"><span class="cv xl ${o.f}"></span><div class="g1"><div class="big">${tot(o)}</div><p>${T(o)}</p>${avv(o)}</div></div><div class="kv"><span>Prezzo</span><span>${o.o?`circa ${eur(o.p)} (${o.o})`:eur(o.p)}</span></div><div class="kv"><span>Spedizione</span><span>${o.s==null?'Da verificare sul sito':o.s?eur(o.s):'Gratuita'}</span></div><div class="kv"><span>Venditore</span><span>${esc(o.v)}</span></div><div class="kv"><span>Paese</span><span>${o.pa||'Non indicato'}</span></div><div class="kv" style="margin-bottom:14px"><span>Condizione</span><span>${o.c}</span></div><button class="btn p" onclick="web(${o.id})">Apri su ${N[o.f]} ↗</button><button class="btn" onclick="salva(${o.id})">${S.salv[o.id]?'♥ Salvata nelle preferite':'♡ Salva nelle preferite'}</button>`}
+ return`<div class="scrim" onclick="if(event.target==this){S.sheet=null;r()}"><div class="sheet" role="dialog">${h}</div></div>`}
+let tm;function toast(x){S.toast=x;clearTimeout(tm);tm=setTimeout(()=>{S.toast=null;r()},2200)}
+function vai(p){S.pag=p;S.sheet=null;r(1)}
+function cerca(t,n,l,da){S.q={t,n:String(n),l};S.da=da;S.f={ue:0,sp:0,co:''};S.ap={};S.tab='ebay';vai('ris')}
+function invia(){const v=i=>document.getElementById(i).value.trim();if(!v('ft')){toast('Scrivi almeno il titolo');return r()}cerca(v('ft'),v('fn'),v('fl'),S.pag=='ris'?S.da:S.pag)}
+function num(n){if(!MI.includes(n))return vai('scheda');if(S.ing=='A')return cerca('Dylan Dog',n,'Italiano','serie');if(S.ing=='B'){S.sheet={num:n};return r()}toast('Variante C: usa l\'elenco sotto la griglia');r()}
+function salva(id,e){e&&e.stopPropagation();S.salv[id]=!S.salv[id];toast(S.salv[id]?'Salvata nelle Offerte preferite':'Tolta dalle Offerte preferite');r()}
+function web(id){S.web=N[D.find(o=>o.id==id).f];r()}function sito(x){S.web=x;r()}function det(id){S.sheet={det:id};r()}
+function tog(k){S.ap[k]=!S.ap[k];r()}function riprova(){S.caso='ok';toast('Risultati aggiornati');r()}
+function cyc(d){const k=Object.keys(RI);S.ris=k[(k.indexOf(S.ris)+d+k.length)%k.length];S.pag='ris';S.sheet=null;r(1)}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowLeft')cyc(-1);if(e.key=='ArrowRight')cyc(1)});
+function r(top){const b0=document.querySelector('.body'),y=top||!b0?0:b0.scrollTop,[t,az,b,nav]=P[S.pag]();
+ const bk=S.pag=='ris'?S.da:S.pag=='scheda'?'serie':'home';
+ document.getElementById('ph').innerHTML=`<div class="status"><span>9:41</span><span>${S.caso=='offline'||S.caso=='riuso'?'Senza rete':'5G'}</span></div><div class="abar">${nav?'':`<button class="bk" aria-label="Indietro" onclick="vai('${bk}')">‹</button>`}<span>${t}</span><span class="sp"></span>${az}</div><div class="body ${nav?'nav':''}">${b}</div>${nav?`<div class="bnav">${[['home','Home'],['collezione','Collezione'],['','Scansiona'],['cerca','Cerca'],['','Impostazioni']].map(([p,l])=>`<button class="${p==S.pag?'on':''}" ${p?`onclick="vai('${p}')"`:''}>${l}</button>`).join('')}</div>`:''}${sheet()}${S.web?`<div class="web"><b>${S.web}</b><p>Qui si apre l'annuncio o la ricerca, nell'app del sito se installata, altrimenti nel browser.</p><button style="color:#0E7C8C;font-weight:600" onclick="S.web=null;r()">‹ Torna a MyComicBrain</button></div>`:''}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}`;
+ document.querySelector('.body').scrollTop=y;
+ const V=(id,o,k)=>document.getElementById(id).innerHTML=Object.entries(o).map(([x,v])=>`<button class="pb ${S[k]==x?'on':''}" onclick="S.${k}='${x}';${k=='ing'?"S.pag=S.pag=='ris'?'serie':S.pag;":"S.pag='ris';"}S.sheet=null;r(1)">${Array.isArray(v)?x+'. '+v[0]:v}</button>`).join('')+(Array.isArray(o[S[k]])?`<p class="desc">${o[S[k]][1]}</p>`:'');
+ V('vi',IN,'ing');V('vr',RI,'ris');V('vc',CA,'caso');
+ document.getElementById('go').innerHTML=[['serie','Serie'],['scheda','Scheda'],['collezione','Collezione'],['cerca','Cerca'],['home','Home'],['ris','Risultati']].map(([p,l])=>`<button class="pb ${S.pag==p?'on':''}" onclick="vai('${p}')">${l}</button>`).join('');
+ document.getElementById('swl').textContent='Risultati '+S.ris+', '+RI[S.ris][0].toLowerCase();
+ try{history.replaceState(0,'',`?ingressi=${S.ing}&risultati=${S.ris}&caso=${S.caso}&pagina=${S.pag}`)}catch(e){}}
+r();
+</script>
+</body>
+</html>
