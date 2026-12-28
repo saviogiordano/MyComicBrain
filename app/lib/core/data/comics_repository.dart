@@ -556,6 +556,10 @@ abstract interface class ComicsRepository {
   /// nell'edit della cover.
   Future<List<EdizioneCatalogo>> edizioniPosseduteDiSerie(String serieId);
 
+  /// `Edizioni.language` di ogni Edizione della Serie, possedute o no: da
+  /// qui si deduce la lingua in cui cercare un Numero mancante (§37.3).
+  Future<List<String?>> lingueEdizioniDiSerie(String serieId);
+
   /// La cover della prima Edizione posseduta di una Serie per numero (a
   /// parità di numero, per data di catalogazione) — stessa derivazione
   /// usata da [watchSerieDettaglio]

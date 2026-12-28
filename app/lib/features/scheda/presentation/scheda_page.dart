@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:mycomicbrain/core/domain/edizione_dettaglio.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/voce_stato.dart';
 import 'package:mycomicbrain/features/scheda/presentation/modifica_copia_sheet.dart';
 
@@ -205,6 +207,21 @@ class _SchedaPageState extends ConsumerState<SchedaPage> {
       appBar: AppBar(
         backgroundColor: AppColors.surfaceDeepest,
         title: const Text('Scheda'),
+        actions: [
+          if (dettaglio.valueOrNull case final e?)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: TextButton(
+                onPressed: () => unawaited(
+                  context.push(
+                    '/offerte',
+                    extra: FumettoCercato.daEdizione(e),
+                  ),
+                ),
+                child: const Text('Cerca Offerte'),
+              ),
+            ),
+        ],
       ),
       body: SafeArea(
         child: dettaglio.when(

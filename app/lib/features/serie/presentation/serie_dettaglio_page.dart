@@ -7,6 +7,7 @@ import 'package:mycomicbrain/core/data/numero_pulito.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/edizione_catalogo.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/serie_dettaglio.dart';
 import 'package:mycomicbrain/features/serie/application/serie_providers.dart';
 import 'package:mycomicbrain/features/serie/presentation/modifica_serie_sheet.dart';
@@ -18,7 +19,8 @@ import 'package:mycomicbrain/features/serie/presentation/modifica_serie_sheet.da
 /// issn/cover tramite bottom sheet (`ModificaSerieSheet`, variante B scelta
 /// su #99). Toccare un numero posseduto naviga alla Scheda dell'Edizione
 /// corrispondente — se più Edizioni condividono lo stesso numero (variant),
-/// mostra prima un selettore invece di scegliere in automatico.
+/// mostra prima un selettore invece di scegliere in automatico. Toccare un
+/// Numero mancante propone di cercarne le Offerte (§37.2).
 class SerieDettaglioPage extends ConsumerWidget {
   const SerieDettaglioPage({required this.serieId, super.key});
 
@@ -74,8 +76,11 @@ class SerieDettaglioPage extends ConsumerWidget {
             }
             return _Corpo(
               serie: s,
-              onNumero: (numero) =>
-                  _apriNumero(context, ref, s.serieId, numero),
+              onNumero: (numero) => unawaited(
+                s.numeriPosseduti.contains(numero)
+                    ? _apriNumero(context, ref, s.serieId, numero)
+                    : _apriMancante(context, ref, s, numero),
+              ),
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -431,7 +436,7 @@ class _ConTotale extends StatelessWidget {
                   _NumeroCell(
                     numero: n,
                     posseduto: posseduti.contains(n),
-                    onTap: posseduti.contains(n) ? () => onNumero(n) : null,
+                    onTap: () => onNumero(n),
                   )
                 else
                   _NumeroCell(
@@ -556,8 +561,7 @@ class _NumeroCell extends StatelessWidget {
   /// un'Edizione con numero decimale (vedi [_celleGriglia]).
   final String etichetta;
 
-  /// Null per i numeri mancanti — nessuna Edizione a cui navigare.
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -709,7 +713,7 @@ class _CoverGrid extends StatelessWidget {
               posseduto: posseduti.contains(n),
               coverImage: coverPerNumero[n]?.coverImage,
               titolo: coverPerNumero[n]?.title ?? nomeSerie,
-              onTap: posseduti.contains(n) ? () => onNumero(n) : null,
+              onTap: () => onNumero(n),
             )
           else
             _NumeroCoverCell(
@@ -746,8 +750,7 @@ class _NumeroCoverCell extends StatelessWidget {
   /// numero decimale (vedi [_celleGriglia]).
   final String etichetta;
 
-  /// Null per i numeri mancanti — nessuna Edizione a cui navigare.
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -879,6 +882,79 @@ Future<void> _apriNumero(
   );
   if (scelta != null && context.mounted) {
     unawaited(context.push('/scheda/${scelta.edizioneId}'));
+  }
+}
+
+/// Tap su un Numero mancante: la ricerca parte solo dal foglio, così un tocco
+/// sbagliato non consuma la quota eBay condivisa (§37.2).
+Future<void> _apriMancante(
+  BuildContext context,
+  WidgetRef ref,
+  SerieDettaglio serie,
+  int numero,
+) async {
+  final cerca = await showModalBottomSheet<bool>(
+    context: context,
+    backgroundColor: AppColors.surfaceRaised,
+    builder: (context) =>
+        _NumeroMancanteSheet(nomeSerie: serie.nome, numero: numero),
+  );
+  if (cerca != true || !context.mounted) return;
+
+  final lingue = await ref
+      .read(comicsRepositoryProvider)
+      .lingueEdizioniDiSerie(serie.serieId);
+  if (!context.mounted) return;
+  unawaited(
+    context.push(
+      '/offerte',
+      extra: FumettoCercato.daNumeroMancante(
+        serieId: serie.serieId,
+        nomeSerie: serie.nome,
+        numero: numero,
+        lingueEdizioni: lingue,
+      ),
+    ),
+  );
+}
+
+class _NumeroMancanteSheet extends StatelessWidget {
+  const _NumeroMancanteSheet({required this.nomeSerie, required this.numero});
+
+  final String nomeSerie;
+  final int numero;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '$nomeSerie $numero',
+              style: AppTypography.titleMedium.copyWith(
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Non è nella tua collezione.',
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Cerca Offerte'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
