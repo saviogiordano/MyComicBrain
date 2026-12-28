@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mycomicbrain/core/domain/offerte/tassi_cambio.dart';
 
 /// API pubblica gratuita, senza chiave, della Banca Centrale Europea
 /// (Frankfurter, https://www.frankfurter.dev) per il tasso di cambio
@@ -25,7 +26,16 @@ abstract interface class ExchangeRateClient {
   Future<double> tassoUsdEur();
 }
 
-class FrankfurterExchangeRateClient implements ExchangeRateClient {
+/// I tassi per mostrare in euro i prezzi delle Offerte (§37.5). A differenza
+/// di [ExchangeRateClient] non ha un ripiego: un cambio inventato può far
+/// sembrare la migliore un'Offerta che non lo è, quindi senza risposta il
+/// risultato è `null` e l'Offerta si mostra nella sua valuta.
+abstract interface class TassiCambioClient {
+  Future<TassiCambio?> tassiVersoEur();
+}
+
+class FrankfurterExchangeRateClient
+    implements ExchangeRateClient, TassiCambioClient {
   FrankfurterExchangeRateClient({http.Client? httpClient})
     : _httpClient = httpClient ?? http.Client();
 
@@ -48,6 +58,27 @@ class FrankfurterExchangeRateClient implements ExchangeRateClient {
       return tasso?.toDouble() ?? tassoUsdEurDiRipiego;
     } on Object {
       return tassoUsdEurDiRipiego;
+    }
+  }
+
+  @override
+  Future<TassiCambio?> tassiVersoEur() async {
+    final uri = Uri.parse(
+      _exchangeRateUrl,
+    ).replace(queryParameters: {'base': 'EUR'});
+
+    try {
+      final response = await _httpClient.get(uri).timeout(_timeout);
+      if (response.statusCode != 200) return null;
+      final body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final rates = body['rates'] as Map<String, dynamic>;
+      return TassiCambio({
+        for (final MapEntry(:key, :value) in rates.entries)
+          key: (value as num).toDouble(),
+      });
+    } on Object {
+      return null;
     }
   }
 }
