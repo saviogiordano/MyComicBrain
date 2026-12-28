@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipo Offerte preferite</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<!--
+  PROTOTIPO THROWAWAY — ticket #255 (mappa #248). Non è codice di produzione.
+  Domanda: dove vive l'elenco delle Offerte preferite e come appare?
+  Annunci, venditori e prezzi sono INVENTATI. Apri con doppio click.
+  Varianti via URL: ?posizione=A|B|C&elenco=A|B|C&caso=ok|...&pagina=...
+-->
+<style>
+:root{--deep:#08090A;--raised:#141A1D;--card:rgba(255,255,255,.02);--b1:rgba(255,255,255,.06);--b2:rgba(255,255,255,.08);--b3:rgba(255,255,255,.14);
+--t:#F2F4F5;--t2:rgba(242,244,245,.66);--t3:rgba(242,244,245,.5);--t4:rgba(242,244,245,.38);--accent:#22B8CF;--al:#5AD3E4;--amber:#E9A23B;--red:#FF8A8D;
+--pbg:#F6F5F2;--pfg:#1B1D1F;--pm:#6B6F73;--pl:#E3E1DC;--pa:#0E7C8C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pbg);color:var(--pfg);font:14px/1.5 'Space Grotesk',system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.wrap{display:grid;grid-template-columns:390px 1fr;gap:36px;max-width:1240px;margin:0 auto;padding:24px 24px 90px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.phone{position:relative!important}}
+h1{font-size:22px;margin:6px 0 4px}.lead{color:var(--pm);margin:0 0 18px;max-width:640px}
+.tag{font-size:11px;font-weight:600;background:#1B1D1F;color:#F6F5F2;padding:3px 9px;border-radius:99px}
+.phone{position:sticky;top:16px;width:390px;height:800px;border-radius:52px;background:#000;padding:12px;align-self:start}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--deep);color:var(--t);font-size:13px}
+.status{position:absolute;inset:0 0 auto;height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font-weight:600;background:var(--deep);z-index:5}
+.abar{position:absolute;top:46px;left:0;right:0;height:46px;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:5;background:var(--deep);font-size:18px;font-weight:500}
+.abar .sp{flex:1}.abar button{color:var(--accent);font-size:13px;font-weight:500;min-height:36px;display:flex;align-items:center;gap:5px}
+.abar .bk{font-size:24px;color:var(--t);padding-right:4px}
+.body{position:absolute;inset:92px 0 0;overflow:auto;padding:6px 16px 40px}.body.nav{bottom:72px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:72px;border-top:1px solid var(--b1);display:flex;justify-content:space-around;padding-top:12px;font-size:10.5px;color:var(--t3);background:#0E1113}
+.bnav button{height:34px}.bnav .on{color:var(--accent)}
+.sh{font:500 10.5px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--t3);margin:20px 0 10px}
+.c{border:1px solid var(--b2);background:var(--card);border-radius:14px;padding:13px}
+.amb{border-color:rgba(233,162,59,.32);background:rgba(233,162,59,.08)}.acc{border-color:rgba(34,184,207,.4);background:rgba(34,184,207,.07)}
+.am{color:var(--amber)}.ac{color:var(--accent)}.m{color:var(--t3)}.s{font-size:11.5px}.b{font-weight:600}
+.row{display:flex;align-items:center;gap:11px}.g1{flex:1;min-width:0}.sb{justify-content:space-between}
+.btn{height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:14px;width:100%;border:1px solid var(--b3)}
+.btn.p{background:var(--accent);color:var(--deep);border:0}.btn.sm{height:36px;font-size:12.5px;border-radius:10px}
+.btn+.btn{margin-top:8px}.row>.btn+.btn{margin-top:0}
+.lk{color:var(--accent);font-weight:500;padding:9px 0;display:inline-block}
+.gr{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.gr button{aspect-ratio:1;border-radius:6px;font:500 11px 'IBM Plex Mono';text-align:center;border:1px solid rgba(34,184,207,.3);background:rgba(34,184,207,.16);color:var(--al)}
+.gr .mi{border-color:rgba(233,162,59,.4);background:rgba(233,162,59,.1);color:var(--amber)}
+.cv{border-radius:7px;background:linear-gradient(155deg,#35515a,#1b2529 60%,#5a3b1d);flex:none;width:44px;height:62px;overflow:hidden}
+.cv.sho{background:linear-gradient(155deg,#4b3a59,#20202a 60%,#27504a)}.cv.xl{width:104px;height:150px}.cv.l{width:66px;height:94px}
+.chip{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10.5px;background:rgba(255,255,255,.07);color:var(--t2);margin:3px 4px 0 0}
+.chip.am{background:rgba(233,162,59,.14);color:var(--amber)}.chip.ac{background:rgba(34,184,207,.15);color:var(--al)}
+.tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.pr{text-align:right;white-space:nowrap}.pr b{font-size:16px;font-weight:600;display:block;line-height:1.2}
+.hrt{width:38px;height:44px;text-align:center;font-size:20px;color:var(--t3);flex:none}.hrt.on{color:var(--accent)}
+.of{padding:11px 0;border-bottom:1px solid var(--b1)}.of:last-child{border:0}
+.src{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 8px;font-size:17px;font-weight:600}
+.panel1{border:1px solid var(--b3);border-radius:18px;padding:14px;margin-top:14px;background:rgba(255,255,255,.025)}
+.big{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.fl{display:flex;gap:5px;flex-wrap:nowrap;margin:10px 0 2px}.fl button{border:1px solid var(--b2);border-radius:99px;padding:7px 9px;font-size:11.5px;white-space:nowrap;color:var(--t2)}.fl .on{background:var(--accent);color:var(--deep);border-color:var(--accent)}
+.tabs{display:flex;border:1px solid var(--b2);border-radius:12px;padding:3px;margin:10px 0}.tabs button{flex:1;text-align:center;padding:9px 4px;border-radius:9px;color:var(--t3);font-weight:500}.tabs .on{background:rgba(255,255,255,.1);color:var(--t)}
+.sk{height:62px;border-radius:12px;background:rgba(255,255,255,.05);margin:8px 0;animation:p 1.1s infinite alternate}@keyframes p{to{opacity:.4}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--raised);border-radius:22px 22px 0 0;padding:18px 18px 28px;max-height:88%;overflow:auto}
+.sheet h2{font-size:18px;margin:0 0 12px;font-weight:600}
+label{display:block;font-size:11.5px;color:var(--t3);margin-bottom:10px}
+input,select{display:block;width:100%;height:44px;margin-top:4px;border-radius:11px;border:1px solid var(--b3);background:#0E1113;color:var(--t);font:14px 'Space Grotesk';padding:0 12px}
+.toast{position:absolute;left:16px;right:16px;bottom:88px;background:#F2F4F5;color:#08090A;border-radius:12px;padding:11px 14px;z-index:40}
+.web{position:absolute;inset:0;background:#fff;color:#222;z-index:30;padding:64px 20px;font-size:15px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--b1)}.kv span:first-child{color:var(--t3)}
+.panel section{background:#fff;border:1px solid var(--pl);border-radius:14px;padding:15px 18px;margin-bottom:14px}.panel h3{margin:0 0 8px;font-size:14px}
+.pb{border:1px solid var(--pl);border-radius:10px;padding:7px 11px;margin:0 6px 6px 0;font-weight:500;font-size:13px}.pb.on{background:var(--pa);color:#fff;border-color:var(--pa)}
+.desc{color:var(--pm);font-size:13px;margin:4px 0 0}.panel ol{margin:0;padding-left:19px}.panel li{margin-bottom:6px}
+.sw{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1B1D1F;color:#fff;border-radius:99px;padding:6px 8px;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:99;white-space:nowrap}.sw button{padding:5px 14px;font-size:18px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{border-radius:9px}.cv.no{background:rgba(255,255,255,.05);border:1px dashed var(--b3)}
+.skl{display:inline-block;height:15px;width:64px;border-radius:5px;background:rgba(255,255,255,.09);animation:p 1.1s infinite alternate}
+.off{opacity:.62}.seg{display:flex;border:1px solid var(--b2);border-radius:99px;padding:2px}.seg button{color:var(--t3)!important;font-size:11.5px!important;padding:0 10px;min-height:30px!important;border-radius:99px}.seg .on{background:var(--accent);color:var(--deep)!important}
+.toast{display:flex;justify-content:space-between;align-items:center;gap:12px;bottom:24px}.toast button{color:#0E7C8C;font-weight:600}.hasnav .toast{bottom:88px}
+@media(prefers-reduced-motion:reduce){.skl{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="phone"><div class="screen" id="ph"></div></div>
+ <div class="panel">
+  <span class="tag">Prototipo usa e getta, annunci inventati</span>
+  <h1>Elenco delle Offerte preferite</h1>
+  <p class="lead">Posizione e aspetto si scelgono separatamente. Scorri l'elenco: ogni preferita si ricontrolla quando diventa visibile.</p>
+  <section><h3>Posizione</h3><div id="vp"></div></section>
+  <section><h3>Aspetto dell'elenco</h3><div id="ve"></div></section>
+  <section><h3>Caso mostrato</h3><div id="vc"></div></section>
+  <section><h3>Vai a</h3><div id="go"></div></section>
+  <section><h3>Su cosa reagire</h3><ol>
+   <li><b>Posizione</b>: dove andresti a cercarle, senza pensarci?</li>
+   <li><b>Raggruppamento</b>: per fonte, per fumetto o una fonte alla volta?</li>
+   <li><b>Titolo della riga</b>: il fumetto cercato (sempre disponibile) o il titolo dell'annuncio?</li>
+   <li><b>Scadute</b>: al loro posto, dentro il fumetto o raccolte in fondo?</li>
+   <li><b>Eliminazione</b>: cuore, menu o pulsante scritto? Basta "Annulla" al posto di una conferma?</li>
+  </ol></section>
+ </div>
+</div>
+<div class="sw"><button aria-label="Variante precedente" onclick="cyc(-1)">‹</button><span id="swl"></span><button aria-label="Variante successiva" onclick="cyc(1)">›</button></div>
+<script>
+const PO={A:['Cerca','Nella tab Cerca, sezione "Offerte": sotto la ricerca a mano una riga porta all\'elenco. Tutto ciò che riguarda le Offerte sta in un posto.'],
+ B:['Collezione','Terza vista della tab Collezione, accanto a Fumetti e Serie. Un tocco in meno, ma mette accanto cose possedute e cose da comprare.'],
+ C:['Home','Un riquadro in Home con quante sono e quante scadute. Molto visibile, ma compare solo se ne hai almeno una.']};
+const EL={A:['Per fonte','Una sezione eBay e una Shopify, dalla più recente. Righe compatte, il cuore toglie, il tocco apre il sito. Le scadute restano al loro posto, attenuate.'],
+ B:['Per fumetto','Un blocco per Serie; dentro, un riquadro separato per fonte. Aiuta a completare una Serie. Elimina e Apri stanno in un menu.'],
+ C:['Una fonte alla volta','Schede eBay e Shopify, annunci grandi con pulsanti scritti. Le scadute sono raccolte in fondo, con "Elimina tutte".']};
+const CA={ok:'Tutto bene',carica:'Ricontrollo in corso',ebayko:'eBay non risponde',quota:'Quota eBay esaurita',offline:'Senza rete',scadute:'Tutte scadute',una:'Solo eBay',vuoto:'Nessuna preferita',vis:'Visualizzatore'};
+const q0=new URLSearchParams(location.search),pick=(k,o,d)=>o[q0.get(k)]?q0.get(k):d;
+const S={pos:pick('posizione',PO,'A'),el:pick('elenco',EL,'A'),caso:pick('caso',CA,'ok'),pag:q0.get('pagina')||'pref',tab:'ebay',ver:{},via:{},sheet:null,web:null,toast:null,ora:'9:41'};
+// conservati: q serie, n numero, l lingua, f fonte, g salvata il, mo motivo | e esito (dis/esa/sca) | riletti: t p s v pa c
+const D=[
+{id:1,f:'ebay',q:'Dylan Dog',n:27,g:'26 dic',e:'dis',t:'Dylan Dog n. 27 originale prima edizione Bonelli',p:6.5,s:4.9,v:'edicola_storica',pa:'Italia',c:'Usato'},
+{id:2,f:'ebay',q:'Dylan Dog',n:31,g:'22 dic',e:'dis',mo:'Lotto: prezzo dell\'annuncio, non del singolo albo',t:'Lotto Dylan Dog dal 20 al 35, scegli il numero',p:1.2,s:4.9,v:'lotti_fumetti',pa:'Italia',c:'Usato'},
+{id:3,f:'ebay',q:'Dylan Dog',n:44,g:'14 dic',e:'sca',d:'20 dic'},
+{id:4,f:'ebay',q:'Tex',n:100,g:'12 dic',e:'dis',t:'Tex 100 SUPERTEX a colori originale',p:24,s:null,v:'carta.vecchia',pa:'Italia',c:'Usato'},
+{id:5,f:'ebay',q:'Amazing Spider-Man',n:300,l:'Inglese',g:'9 dic',e:'dis',t:'Amazing Spider-Man #300 1st Venom Marvel 1988',p:310,s:18,ue:false,v:'albion-comics',pa:'Regno Unito',c:'Usato'},
+{id:6,f:'ebay',q:'Tex',n:112,g:'2 dic',e:'esa',t:'Tex n.112 originale spillato',p:11,s:5.2,v:'fumettomania.to',pa:'Italia',c:'Usato'},
+{id:7,f:'ebay',q:'Tex',n:118,mo:'Ristampa',g:'28 nov',e:'sca',d:'5 dic'},
+{id:8,f:'ebay',q:'Zagor',n:9,g:'20 nov',e:'dis',t:'Zagor Zenith 60 (Zagor 9) edicola',p:15,s:4.5,v:'edicola_storica',pa:'Italia',c:'Usato'},
+{id:9,f:'sho',q:'Dylan Dog',n:27,g:'26 dic',e:'dis',t:'Dylan Dog 27, Sergio Bonelli',p:7,s:5.9,v:'Fumetteria Il Covo',c:'Usato'},
+{id:10,f:'sho',q:'One Piece',n:98,g:'18 dic',e:'dis',t:'One Piece 98, Star Comics',p:5.2,s:null,v:'Nuvole Parlanti',c:'Nuovo'},
+{id:11,f:'sho',q:'One Piece',n:99,g:'18 dic',e:'esa',t:'One Piece 99, Star Comics',p:5.2,s:null,v:'Nuvole Parlanti',c:'Nuovo'},
+{id:12,f:'sho',q:'Berserk',n:41,g:'1 dic',e:'dis',o:'13 USD',t:'Berserk Vol. 41 (Italian edition)',p:12.02,s:9.5,v:'Longbox Imports',c:'Nuovo'}];
+const N={ebay:'eBay',sho:'Shopify'},eur=x=>x.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const vis=()=>S.caso=='vis',nome=o=>`${o.q} ${o.n}`;
+const lista=f=>D.filter(o=>!S.via[o.id]&&S.caso!='vuoto'&&(!f||o.f==f)&&!(S.caso=='una'&&o.f=='sho')).map(o=>S.caso=='scadute'&&o.f=='ebay'?{...o,e:'sca',d:'27 dic'}:o).filter(o=>S.caso!='scadute'||o.f=='ebay');
+// stato mostrato: sca | nv (non verificabile) | att (in attesa) | dis | esa
+const st=o=>o.e=='sca'?'sca':S.caso=='offline'?'nv':o.f=='ebay'&&(S.caso=='ebayko'||S.caso=='quota')?'nv':S.caso=='carica'||!S.ver[o.id]?'att':o.e;
+const tot=o=>(o.o?'circa ':'')+eur(o.p+(o.s||0));
+const sped=o=>o.s==null?'<span class="am">+ spedizione<br>da verificare</span>':o.s?`sped. ${eur(o.s)} incl.`:'sped. gratuita';
+const chips=(o,s)=>(o.mo?`<span class="chip am">${o.mo}</span>`:'')+((s=='dis'||s=='esa')&&o.ue===false?'<span class="chip am">Da fuori UE: possibili dazi e IVA</span>':'')+((s=='dis'||s=='esa')&&o.o?`<span class="chip">Prezzo originale ${o.o}</span>`:'')+(s=='esa'?'<span class="chip am">Esaurita</span>':'');
+const salvata=o=>`Salvata il ${o.g}`;
+const vivo=s=>s=='dis'||s=='esa';
+const ann=(o,s)=>s=='sca'?`<span class="m s">Annuncio finito, visto il ${o.d}</span>`:vivo(s)?`<span class="tt m" style="font-size:12px">${o.t}</span><span class="m s">${o.v}${o.pa?', '+o.pa:''} · ${o.c}</span>`:s=='att'?'<span class="skl" style="width:150px;height:11px"></span>':`<span class="m s">Non verificabile ora</span>`;
+const cv=(o,s,k='')=>`<span class="cv ${vivo(s)?o.f:'no'} ${k}"></span>`;
+const prez=(o,s)=>s=='sca'?'<span class="chip">Scaduta</span>':vivo(s)?`<b style="color:var(--t);${s=='esa'?'opacity:.45':''}">${tot(o)}</b>${sped(o)}`:s=='att'?'<span class="skl"></span>':'<b class="m">—</b>';
+const lin=o=>o.l?` <span class="m s">${o.l}</span>`:'';
+const paese='<div class="s am" style="margin:2px 0 8px">Paese del venditore non indicato: possibili dazi e IVA</div>';
+function avviso(f){if(f!='ebay')return'';if(S.caso=='quota')return'<div class="c amb" style="margin:6px 0"><b>Limite giornaliero raggiunto</b><br><span class="m">Prezzi eBay di nuovo visibili dalle 9:00. Gli annunci si aprono lo stesso.</span></div>';
+ if(S.caso=='ebayko')return'<div class="c amb row" style="margin:6px 0"><span class="g1">eBay non ha risposto. Gli annunci si aprono lo stesso.</span><button class="ac b" onclick="agg()">Riprova</button></div>';return''}
+const testa=()=>S.caso=='offline'?'<div class="c amb" style="margin-top:8px"><b>Connessione assente</b><br><span class="m">Prezzi e disponibilità si vedono quando torna la rete.</span></div>':vis()?'<div class="m s" style="margin-top:4px">Sei Visualizzatore: puoi aprire gli annunci, non toglierli.</div>':'';
+const vuoto=()=>`<div style="margin-top:90px;text-align:center"><div style="font-size:38px;color:var(--t4)">♡</div><h2 style="font-size:18px;margin:8px 0 6px">Nessuna Offerta preferita</h2><p class="m" style="margin:0 20px 20px">${vis()?'Qui trovi gli annunci salvati in questa Collezione.':'Tocca il cuore su un\'Offerta per ritrovarla qui, con il prezzo aggiornato.'}</p><button class="btn p" onclick="vai('cerca')">Cerca Offerte</button></div>`;
+const apri=(o,s)=>s=='sca'?'disabled':`onclick="web(${o.id})"`;
+/* A: per fonte */
+const rigaA=o=>{const s=st(o);return`<div class="of row ${s=='sca'?'off':''}" data-id="${o.id}"><button class="row g1" ${apri(o,s)}>${cv(o,s)}<span class="g1"><span class="b">${nome(o)}</span>${lin(o)}<br>${ann(o,s)}<br><span class="m s">${s=='sca'||s=='nv'?salvata(o):''}</span>${chips(o,s)}</span><span class="pr s m">${prez(o,s)}</span></button>${vis()?'':`<button class="hrt on" aria-label="Togli ${nome(o)} dalle Offerte preferite" onclick="via([${o.id}])">♥</button>`}</div>`};
+function elA(){return['ebay','sho'].map(f=>{const l=lista(f);return l.length?`<div class="panel1" style="padding:6px 6px 6px 13px"><div class="src" style="margin:6px 8px 4px 0"><span>${N[f]}</span><span class="m s">${l.length} salvate</span></div>${avviso(f)}${f=='sho'?paese:''}${l.map(rigaA).join('')}</div>`:''}).join('')}
+/* B: per fumetto */
+const rigaB=o=>{const s=st(o);return`<div class="of row ${s=='sca'?'off':''}" data-id="${o.id}" style="align-items:flex-start"><span style="font:500 17px 'IBM Plex Mono';width:42px;padding-top:2px" class="${s=='sca'?'m':'ac'}">${o.n}</span><button class="g1" ${apri(o,s)}><span class="row sb" style="align-items:flex-start"><span class="g1">${ann(o,s)}</span><span class="pr s m">${prez(o,s)}</span></span>${chips(o,s)}</button><button class="hrt" style="width:30px" aria-label="Azioni per ${nome(o)}" onclick="S.sheet=${o.id};r()">⋯</button></div>`};
+function elB(){const l=lista(),q=[...new Set(l.map(o=>o.q))].sort();return avviso('ebay')+q.map(x=>`<div style="font-size:18px;font-weight:600;margin:22px 0 0">${x}</div>${['ebay','sho'].map(f=>{const m=l.filter(o=>o.q==x&&o.f==f).sort((a,b)=>a.n-b.n);return m.length?`<div class="panel1" style="margin-top:8px;padding:8px 8px 2px 13px"><div class="m s b">${N[f]}</div>${m.map(rigaB).join('')}</div>`:''}).join('')}`).join('')}
+/* C: una fonte alla volta */
+const cardC=o=>{const s=st(o);return`<div class="c" style="margin-top:10px" data-id="${o.id}"><div class="row" style="align-items:flex-start">${cv(o,s,'l')}<div class="g1"><span class="b" style="font-size:15px">${nome(o)}</span>${lin(o)}<div class="big" style="font-size:23px;margin:3px 0">${vivo(s)?tot(o):s=='att'?'<span class="skl" style="width:96px;height:20px"></span>':'—'}</div>${vivo(s)?`<div class="m s">${o.s==null?'<span class="am">+ spedizione da verificare</span>':`${eur(o.p)} + ${eur(o.s)} sped.`}</div>`:''}${ann(o,s)}<br>${chips(o,s)}</div></div><div class="row" style="margin-top:12px">${vis()?'':`<button class="btn sm" onclick="via([${o.id}])">Elimina</button>`}<button class="btn sm p" onclick="web(${o.id})">Apri su ${N[o.f]} ↗</button></div></div>`};
+function elC(){const F=['ebay','sho'].filter(f=>lista(f).length),f=F.includes(S.tab)?S.tab:F[0],l=lista(f),sc=l.filter(o=>o.e=='sca'),vi=l.filter(o=>o.e!='sca');
+ return(F.length>1?`<div class="tabs">${F.map(x=>`<button class="${x==f?'on':''}" onclick="S.tab='${x}';r(1)">${N[x]} ${lista(x).length}</button>`).join('')}</div>`:`<div class="src">${N[f]}</div>`)+avviso(f)+(f=='sho'?paese:'')+(vi.length?'':'<p class="m">Nessun annuncio ancora attivo.</p>')+vi.map(cardC).join('')+
+ (sc.length?`<div class="row sb" style="margin-top:22px"><span class="b">Scadute (${sc.length})</span>${vis()?'':`<button class="lk" onclick="via([${sc.map(o=>o.id)}])">Elimina tutte</button>`}</div>${sc.map(o=>`<div class="of row sb"><span class="off"><b>${nome(o)}</b><br><span class="m s">Finita, vista il ${o.d} · salvata il ${o.g}</span></span>${vis()?'':`<button class="hrt" aria-label="Elimina ${nome(o)}" onclick="via([${o.id}])">✕</button>`}</div>`).join('')}`:'')}
+const corpo=()=>lista().length?testa()+({A:elA,B:elB,C:elC})[S.el]()+(S.caso=='offline'?'':`<p class="m s" style="margin:18px 0 0">Prezzi letti ora dai siti, spedizione inclusa quando nota.</p>`):vuoto();
+const aggB=()=>lista().length&&S.caso!='offline'?'<button onclick="agg()">Aggiorna</button>':'';
+const seg=k=>S.pos=='B'?`<div class="seg">${[['collezione','Fumetti'],['x','Serie'],['pref','Offerte']].map(([p,l])=>`<button class="${p==k?'on':''}" ${p=='x'?'':`onclick="vai('${p}')"`}>${l}</button>`).join('')}</div>`:'';
+const nsc=()=>lista().filter(o=>o.e=='sca').length,conta=()=>{const n=lista().length;return n?`${n} ${n==1?'salvata':'salvate'}${nsc()?', '+nsc()+(nsc()==1?' scaduta':' scadute'):''}`:'Nessuna salvata'};
+const P={
+pref(){return S.pos=='B'?['Collezione',seg('pref'),`<div class="row sb"><span class="m">Offerte preferite, ${conta()}</span><span class="ac b">${aggB()}</span></div>`+corpo(),'collezione']:['Offerte preferite',aggB(),corpo()]},
+cerca(){return['Cerca','',`<div class="tabs"><button>Assistente</button><button class="on">Offerte</button></div><p class="m">Cerca un fumetto in vendita, anche se non è nella tua collezione.</p><label>Titolo o Serie<input placeholder="Es. Dylan Dog"></label><div class="row"><label class="g1">Numero (facoltativo)<input></label><label class="g1">Lingua<select><option>Qualsiasi</option></select></label></div><button class="btn p">Cerca Offerte</button>${S.pos=='A'?`<button class="c row sb" style="width:100%;margin-top:22px" onclick="vai('pref')"><span class="row"><span class="ac" style="font-size:22px">♥</span><span><b>Offerte preferite</b><br><span class="m s">${conta()}</span></span></span><span class="ac">›</span></button>`:''}`,'cerca']},
+collezione(){return['Collezione',seg('collezione'),`<div class="c m">Filtra la collezione</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">${Array(9).fill('<span class="cv" style="width:auto;height:150px"></span>').join('')}</div>`,'collezione']},
+home(){const k=(a,b,c='')=>`<div class="c"><div class="${c}" style="font-size:21px;font-weight:600">${a}</div><span class="m s">${b}</span></div>`;return['','',`<div class="sh" style="margin-top:0">La tua collezione</div><div><span style="font-size:42px;font-weight:600;line-height:1">162</span> <span class="m">fumetti</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px">${k(24,'serie')+k(6,'serie complete')+k(3,'duplicati','am')+k(31,'numeri mancanti','am')+k('€842','speso finora')+k(5,'aggiunti a dicembre','ac')}</div><button class="btn p" style="margin-top:14px">Scansiona una copertina</button>${S.pos=='C'&&lista().length?`<div class="sh">Offerte preferite</div><button class="c row sb" style="width:100%" onclick="vai('pref')"><span><b>${lista().length} ${lista().length==1?'annuncio salvato':'annunci salvati'}</b><br><span class="m s">${nsc()?nsc()+(nsc()==1?' scaduto':' scaduti')+', da eliminare':'Prezzi aggiornati all\'apertura'}</span></span><span class="ac">›</span></button>`:''}<div class="sh">Aggiunti di recente</div><div class="row">${Array(4).fill('<span class="cv" style="width:76px;height:108px"></span>').join('')}</div><div class="sh">Serie incomplete</div><div class="c row sb"><b>Dylan Dog</b><span class="m">45/49</span></div>`,'home']}};
+function sheet(){if(!S.sheet)return'';const o=D.find(x=>x.id==S.sheet),s=st(lista().find(x=>x.id==o.id)||o);return`<div class="scrim" onclick="if(event.target==this){S.sheet=null;r()}"><div class="sheet" role="dialog"><h2>${nome(o)}</h2><p class="m">${N[o.f]} · ${salvata(o)}${s=='sca'?' · scaduta':''}</p>${s=='sca'?'':`<button class="btn p" onclick="S.sheet=null;web(${o.id})">Apri su ${N[o.f]} ↗</button>`}${vis()?'':`<button class="btn" onclick="S.sheet=null;via([${o.id}])">Elimina dalle preferite</button>`}</div></div>`}
+let tm;function via(ids){ids.forEach(i=>S.via[i]=1);S.toast={t:ids.length>1?ids.length+' Offerte preferite eliminate':'Tolta dalle Offerte preferite',ids};clearTimeout(tm);tm=setTimeout(()=>{S.toast=null;r()},5000);r()}
+function annulla(){S.toast.ids.forEach(i=>delete S.via[i]);S.toast=null;r()}
+function agg(){S.ver={};if(['ebayko','carica'].includes(S.caso))S.caso='ok';r()}
+function vai(p){S.pag=p;S.sheet=null;r(1)}
+function web(id){S.web=N[D.find(o=>o.id==id).f];r()}
+function imp(k,v){S[k]=v;S.sheet=null;S.web=null;if(k=='caso'){S.ver={};S.via={};S.toast=null}if(k=='pos')S.pag={A:'cerca',B:'collezione',C:'home'}[v];else S.pag='pref';r(1)}
+function cyc(d){const k=Object.keys(EL);imp('el',k[(k.indexOf(S.el)+d+k.length)%k.length])}
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowLeft')cyc(-1);if(e.key=='ArrowRight')cyc(1)});
+let io,pend=new Set(),pt;
+function osserva(){io&&io.disconnect();if(S.pag!='pref'||S.caso=='carica')return;io=new IntersectionObserver(es=>{es.forEach(e=>{const i=e.target.dataset.id;if(e.isIntersecting&&!S.ver[i])pend.add(i)});if(pend.size&&!pt)pt=setTimeout(()=>{pend.forEach(i=>S.ver[i]=1);pend.clear();pt=null;r()},900)},{root:document.querySelector('.body')});
+ document.querySelectorAll('[data-id]').forEach(x=>io.observe(x))}
+function r(top){const b0=document.querySelector('.body'),y=top||!b0?0:b0.scrollTop,[t,az,b,nav]=P[S.pag](),bk={A:'cerca',B:'collezione',C:'home'}[S.pos];
+ document.getElementById('ph').innerHTML=`<div class="${nav?'hasnav':''}"><div class="status"><span>9:41</span><span>${S.caso=='offline'?'Senza rete':'5G'}</span></div><div class="abar">${nav?'':`<button class="bk" aria-label="Indietro" onclick="vai('${bk}')">‹</button>`}<span>${t}</span><span class="sp"></span>${az}</div><div class="body ${nav?'nav':''}">${b}</div>${nav?`<div class="bnav">${[['home','Home'],['collezione','Collezione'],['','Scansiona'],['cerca','Cerca'],['','Impostazioni']].map(([p,l])=>`<button class="${p==nav?'on':''}" ${p?`onclick="vai('${p}')"`:''}>${l}</button>`).join('')}</div>`:''}${sheet()}${S.web?`<div class="web"><b>${S.web}</b><p>Qui si apre l'annuncio, nell'app del sito se installata, altrimenti nel browser.</p><button style="color:#0E7C8C;font-weight:600" onclick="S.web=null;r()">‹ Torna a MyComicBrain</button></div>`:''}${S.toast?`<div class="toast" role="status"><span>${S.toast.t}</span><button onclick="annulla()">Annulla</button></div>`:''}</div>`;
+ document.querySelector('.body').scrollTop=y;osserva();
+ const V=(id,o,k)=>document.getElementById(id).innerHTML=Object.entries(o).map(([x,v])=>`<button class="pb ${S[k]==x?'on':''}" onclick="imp('${k}','${x}')">${Array.isArray(v)?x+'. '+v[0]:v}</button>`).join('')+(Array.isArray(o[S[k]])?`<p class="desc">${o[S[k]][1]}</p>`:'');
+ V('vp',PO,'pos');V('ve',EL,'el');V('vc',CA,'caso');
+ document.getElementById('go').innerHTML=[['home','Home'],['collezione','Collezione'],['cerca','Cerca'],['pref','Offerte preferite']].map(([p,l])=>`<button class="pb ${S.pag==p?'on':''}" onclick="vai('${p}')">${l}</button>`).join('');
+ document.getElementById('swl').textContent='Elenco '+S.el+', '+EL[S.el][0].toLowerCase();
+ try{history.replaceState(0,'',`?posizione=${S.pos}&elenco=${S.el}&caso=${S.caso}&pagina=${S.pag}`)}catch(e){}}
+r();
+</script>
+</body>
+</html>
