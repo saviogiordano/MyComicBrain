@@ -7,6 +7,7 @@ import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/offerte/risultati_fonte.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
+import 'package:mycomicbrain/features/offerte/presentation/condizioni_offerte_sheet.dart';
 import 'package:mycomicbrain/features/offerte/presentation/form_offerte.dart';
 import 'package:mycomicbrain/features/offerte/presentation/riquadro_fonte.dart';
 
@@ -26,7 +27,26 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
   late FumettoCercato _cercato = widget.iniziale;
   FiltriOfferte _filtri = const FiltriOfferte();
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_chiediCondizioni());
+    });
+  }
+
+  /// Ogni tentativo di cercare ripropone il foglio, finché non si accetta.
+  /// Con l'accettazione i riquadri compaiono e la ricerca parte da sola.
+  Future<void> _chiediCondizioni() async {
+    if (ref.read(condizioniOfferteProvider) != null) return;
+    await mostraCondizioniOfferte(context, perCercare: true);
+  }
+
   void _aggiorna() {
+    if (ref.read(condizioniOfferteProvider) == null) {
+      unawaited(_chiediCondizioni());
+      return;
+    }
     for (final client in ref.read(fontiOfferteProvider)) {
       ref.invalidate(
         rispostaFonteProvider((cercato: _cercato, fonte: client.fonte)),
@@ -51,6 +71,7 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
       );
       _filtri = const FiltriOfferte();
     });
+    await _chiediCondizioni();
   }
 
   void _filtra({bool? soloUe, bool? soloSpedizioneNota}) => setState(
@@ -81,6 +102,7 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
   @override
   Widget build(BuildContext context) {
     final fonti = ref.watch(fontiOfferteProvider);
+    final accettate = ref.watch(condizioniOfferteProvider) != null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Offerte'),
@@ -97,55 +119,91 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
               onModifica: () => unawaited(_modifica()),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                AppChip(
-                  label: 'Venditori UE',
-                  selected: _filtri.soloUe,
-                  onTap: () => _filtra(soloUe: !_filtri.soloUe),
-                ),
-                AppChip(
-                  label: 'Spedizione nota',
-                  selected: _filtri.soloSpedizioneNota,
-                  onTap: () => _filtra(
-                    soloSpedizioneNota: !_filtri.soloSpedizioneNota,
+            if (!accettate)
+              _CondizioniMancanti(
+                onRivedi: () => unawaited(_chiediCondizioni()),
+              )
+            else ...[
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  AppChip(
+                    label: 'Venditori UE',
+                    selected: _filtri.soloUe,
+                    onTap: () => _filtra(soloUe: !_filtri.soloUe),
                   ),
-                ),
-                AppChip(
-                  label: 'Nuovo',
-                  selected: _filtri.stato == StatoArticolo.nuovo,
-                  onTap: () => _filtraStato(StatoArticolo.nuovo),
-                ),
-                AppChip(
-                  label: 'Usato',
-                  selected: _filtri.stato == StatoArticolo.usato,
-                  onTap: () => _filtraStato(StatoArticolo.usato),
+                  AppChip(
+                    label: 'Spedizione nota',
+                    selected: _filtri.soloSpedizioneNota,
+                    onTap: () => _filtra(
+                      soloSpedizioneNota: !_filtri.soloSpedizioneNota,
+                    ),
+                  ),
+                  AppChip(
+                    label: 'Nuovo',
+                    selected: _filtri.stato == StatoArticolo.nuovo,
+                    onTap: () => _filtraStato(StatoArticolo.nuovo),
+                  ),
+                  AppChip(
+                    label: 'Usato',
+                    selected: _filtri.stato == StatoArticolo.usato,
+                    onTap: () => _filtraStato(StatoArticolo.usato),
+                  ),
+                ],
+              ),
+              for (final client in fonti) ...[
+                const SizedBox(height: AppSpacing.md),
+                RiquadroFonte(
+                  // Una ricerca nuova richiude il riquadro.
+                  key: ValueKey((client.fonte, _cercato)),
+                  fonte: client.fonte,
+                  cercato: _cercato,
+                  filtri: _filtri,
+                  onApri: (annuncio) => unawaited(_apri(annuncio)),
                 ),
               ],
-            ),
-            for (final client in fonti) ...[
-              const SizedBox(height: AppSpacing.md),
-              RiquadroFonte(
-                // Una ricerca nuova richiude il riquadro.
-                key: ValueKey((client.fonte, _cercato)),
-                fonte: client.fonte,
-                cercato: _cercato,
-                filtri: _filtri,
-                onApri: (annuncio) => unawaited(_apri(annuncio)),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                '"La migliore" vale fra gli annunci letti ora, spedizione '
+                "inclusa. L'acquisto avviene sul sito.",
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              '"La migliore" vale fra gli annunci letti ora, spedizione '
-              "inclusa. L'acquisto avviene sul sito.",
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.textMuted,
-              ),
-            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Al posto dei riquadri quando le condizioni non sono accettate.
+class _CondizioniMancanti extends StatelessWidget {
+  const _CondizioniMancanti({required this.onRivedi});
+
+  final VoidCallback onRivedi;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Per cercare Offerte serve accettare le condizioni.',
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton(
+            onPressed: onRivedi,
+            child: const Text('Rivedi le condizioni'),
+          ),
+        ],
       ),
     );
   }

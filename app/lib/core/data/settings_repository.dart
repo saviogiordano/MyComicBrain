@@ -1,6 +1,7 @@
 import 'package:mycomicbrain/core/data/preferences.dart';
 import 'package:mycomicbrain/core/data/secure_storage.dart';
 import 'package:mycomicbrain/core/domain/ai_provider.dart';
+import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 
 /// Unico punto di accesso alle Impostazioni (§12, schema deciso su
 /// [Persistenza e sicurezza delle impostazioni](https://github.com/saviogiordano/MyComicBrain/issues/101)):
@@ -30,6 +31,7 @@ class SettingsRepository {
   final SecureStorage _secureStorage;
 
   static const _chiaveAiAbilitata = 'settings.ai.abilitata';
+  static const _chiaveCondizioniOfferte = 'settings.offerte.condizioni';
   static const _chiaveApiKeyComics = 'settings.comics.apiKey';
 
   static const _chiaveApiKeyValutazione = 'settings.valutazione.apiKey';
@@ -68,6 +70,24 @@ class SettingsRepository {
 
   Future<void> impostaAiAbilitata({required bool abilitata}) =>
       _preferences.setString(_chiaveAiAbilitata, abilitata.toString());
+
+  // --- Condizioni delle Offerte (§37.8, non sensibile, di dispositivo) ---
+
+  /// L'ultima accettazione su questo dispositivo, `null` se mai data o
+  /// revocata. Resta fuori dalla Sincronizzazione: ogni dispositivo accetta
+  /// per sé.
+  AccettazioneCondizioni? get accettazioneOfferte =>
+      AccettazioneCondizioni.daTesto(
+        _preferences.getString(_chiaveCondizioniOfferte),
+      );
+
+  /// `null` revoca.
+  Future<void> impostaAccettazioneOfferte(
+    AccettazioneCondizioni? accettazione,
+  ) => _preferences.setString(
+    _chiaveCondizioniOfferte,
+    accettazione?.comeTesto ?? '',
+  );
 
   // --- Provider AI selezionato per ruolo (non sensibile) ---
 

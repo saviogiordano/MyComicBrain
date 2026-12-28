@@ -746,6 +746,28 @@ void main() {
     }
   });
 
+  testWidgets('"Condizioni delle Offerte": si accettano e si revocano', (
+    tester,
+  ) async {
+    await pumpImpostazioni(tester);
+    expect(find.text('Non accettate'), findsOneWidget);
+
+    await tester.tap(find.text('Condizioni delle Offerte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accetta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Accettate'), findsOneWidget);
+    expect(repo.accettazioneOfferte, isNotNull);
+
+    await tester.tap(find.text('Condizioni delle Offerte'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Accettate il '), findsOneWidget);
+    await tester.tap(find.text('Revoca'));
+    await tester.pumpAndSettle();
+    expect(find.text('Non accettate'), findsOneWidget);
+    expect(repo.accettazioneOfferte, isNull);
+  });
+
   testWidgets('Aiuto → "Come aggiungere un fumetto" riarma il Tutorial di '
       'inserimento e torna alla Dashboard', (tester) async {
     final preferenze = PreferencesInMemoria()
