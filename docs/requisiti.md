@@ -1606,7 +1606,7 @@ Serve un tool aggiuntivo rispetto ai cinque di [ADR-0002](adr/0002-tool-calling-
 - Con lingua ignota o "Qualsiasi" non si filtra per lingua.
 - Su Shopify si aggiunge al testo "fumetto italiano" o "comic", secondo la lingua; "fumetto" se è ignota, "Qualsiasi" o un'altra. Editore e anno non entrano nel testo.
 - Per un'Edizione senza numero con ISBN (978/979), su eBay si cerca anche per codice, con una seconda chiamata. Non vale per i codici degli albi da edicola.
-- Per il resto si fa una chiamata per fonte: 50 risultati su eBay e altrettanti su Shopify, se ammessi, senza "carica altri". La schermata dice che "la migliore" vale fra gli annunci letti.
+- Per il resto si fa una chiamata per fonte: 50 risultati su eBay e 10 su Shopify, il massimo concesso senza registrazione, senza "carica altri". La schermata dice che "la migliore" vale fra gli annunci letti.
 - "Modifica ricerca" corregge titolo, numero e lingua solo per quella ricerca, senza toccare Edizione o Serie.
 
 ## 37.4 Corrispondenza
@@ -1640,7 +1640,7 @@ Ogni annuncio riceve un esito, ricavato quasi solo dal suo titolo. Le regole a v
 **La migliore** è l'Offerta corrispondente con il prezzo totale più basso, spedizione inclusa, **all'interno di ciascuna fonte**. La licenza eBay vieta di combinare i suoi contenuti con altri: niente classifica unica né riepilogo comune.
 
 1. Le Offerte di ogni fonte sono ordinate per prezzo totale. La condizione si mostra ma non pesa sull'ordine.
-2. **Spedizione ignota:** dopo tutte quelle con totale noto, per prezzo, con "+ spedizione da verificare". Su Shopify il ritiro in negozio a 0 € conta come spedizione ignota. Se nessuna ha un totale noto, non si indica una migliore.
+2. **Spedizione ignota:** dopo tutte quelle con totale noto, per prezzo, con "+ spedizione da verificare". Su Shopify il ritiro in negozio a 0 € conta come spedizione ignota; un punto di ritiro a pagamento è una consegna. Se nessuna ha un totale noto, non si indica una migliore.
 3. **Valuta diversa da EUR:** si ordina sul valore convertito e si mostra anche l'originale ("circa 12 € (13 USD)"). Senza cambio disponibile l'Offerta va in fondo, con il prezzo originale.
 4. **Fuori UE (eBay):** l'Offerta resta in classifica con "Da fuori UE: possibili dazi e IVA", ma la migliore è la più economica fra quelle UE, se ce n'è una.
 5. **Shopify non indica il paese:** un solo avviso per riquadro, "Paese del venditore non indicato: possibili dazi e IVA".
@@ -1796,7 +1796,7 @@ Titolo, prezzo, foto, venditore, spedizione e condizione dell'annuncio non hanno
 
 **In implementazione**
 
-- quanti risultati concede Shopify per chiamata (provato con 10) e il suo limite di frequenza: con 4 richieste in parallelo molte sono state respinte, una alla volta sono riuscite;
+- il limite di frequenza di Shopify: con 4 richieste in parallelo molte sono state respinte, una alla volta sono riuscite;
 - la precisione delle regole di §37.4 su titoli reali;
 - i formati dei link di ricerca verso i siti senza API;
 - `ExchangeRateClient` oggi converte solo da USD e, senza risposta, usa 0,92 senza segnalarlo: va esteso alle altre valute, e le Offerte non devono usare quel ripiego;

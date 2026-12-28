@@ -6,6 +6,7 @@ import 'package:mycomicbrain/core/data/speech_to_text_service.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
 import 'package:mycomicbrain/core/domain/edizione_collezione.dart';
+import 'package:mycomicbrain/features/offerte/presentation/cerca_offerte_sezione.dart';
 
 /// I 5 esempi di richiesta documentati in `docs/requisiti.md` §10, mostrati
 /// come chip nello stato vuoto.
@@ -30,7 +31,78 @@ const _testoFallbackStt =
     'Ho usato il riconoscimento vocale in rete perché quello offline non è '
     'disponibile sul tuo dispositivo.';
 
-/// Schermo Cerca (§10, chat dell'Assistente) — variante A del prototipo
+enum _Sezione { assistente, offerte }
+
+/// La voce Cerca, divisa fra Assistente (§10) e ricerca di Offerte (§37.2).
+/// Le due sezioni sono indipendenti: "Offerte" funziona anche con l'AI
+/// spenta. Restano entrambe montate, così passare dall'una all'altra non
+/// perde ciò che si stava scrivendo.
+class RicercaPage extends StatefulWidget {
+  const RicercaPage({super.key});
+
+  @override
+  State<RicercaPage> createState() => _RicercaPageState();
+}
+
+class _RicercaPageState extends State<RicercaPage> {
+  _Sezione _sezione = _Sezione.assistente;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: Text(
+                'Cerca',
+                style: AppTypography.headline.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: SegmentedButton<_Sezione>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: _Sezione.assistente,
+                    label: Text('Assistente'),
+                  ),
+                  ButtonSegment(
+                    value: _Sezione.offerte,
+                    label: Text('Offerte'),
+                  ),
+                ],
+                selected: {_sezione},
+                onSelectionChanged: (scelta) {
+                  FocusScope.of(context).unfocus();
+                  setState(() => _sezione = scelta.single);
+                },
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _sezione.index,
+                children: const [_Assistente(), CercaOfferteSezione()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chat dell'Assistente (§10) — variante A del prototipo
 /// (bubble chat classica, deciso su
 /// [Design della schermata Cerca](https://github.com/saviogiordano/MyComicBrain/issues/125)):
 /// bubble utente/assistente, blocco Edizioni annidato nella bubble
@@ -48,8 +120,8 @@ const _testoFallbackStt =
 /// scaricato) aggiunge prima un Messaggio di sistema informativo
 /// (`SottotipoSistema.infoSttFallback`, §24/#124), poi invia il transcript
 /// come Messaggio utente.
-class RicercaPage extends ConsumerWidget {
-  const RicercaPage({super.key});
+class _Assistente extends ConsumerWidget {
+  const _Assistente();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,7 +133,7 @@ class RicercaPage extends ConsumerWidget {
     // qui non è un problema di percezione, a differenza di un flash del
     // banner bloccante seguito subito dallo sblocco.
     if (!configuratoAsync.hasValue || !conversazioneIdAsync.hasValue) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Center(child: CircularProgressIndicator());
     }
 
     return _Cerca(
@@ -204,38 +276,34 @@ class _CercaState extends ConsumerState<_Cerca> {
       _scrollAFondo();
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Header(
-              onSvuota: messaggi.isEmpty ? null : _svuotaChat,
-            ),
-            Expanded(
-              child: messaggi.isEmpty && !_inviando
-                  ? _StatoVuoto(
-                      abilitato: widget.configurato,
-                      onEsempio: _invia,
-                    )
-                  : _Thread(
-                      messaggi: messaggi,
-                      inviando: _inviando,
-                      scrollController: _scrollController,
-                    ),
-            ),
-            if (!widget.configurato) const _BannerBloccato(),
-            _InputBar(
-              controller: _controller,
-              abilitato: widget.configurato && !_inviando && !_ascoltando,
-              aiSpenta: !ref.watch(aiAbilitataProvider),
-              microfonoAbilitato: widget.configurato && !_inviando,
-              ascoltando: _ascoltando,
-              onInvia: _invia,
-              onMicrofono: _toggleMicrofono,
-            ),
-          ],
+    return Column(
+      children: [
+        _Header(
+          onSvuota: messaggi.isEmpty ? null : _svuotaChat,
         ),
-      ),
+        Expanded(
+          child: messaggi.isEmpty && !_inviando
+              ? _StatoVuoto(
+                  abilitato: widget.configurato,
+                  onEsempio: _invia,
+                )
+              : _Thread(
+                  messaggi: messaggi,
+                  inviando: _inviando,
+                  scrollController: _scrollController,
+                ),
+        ),
+        if (!widget.configurato) const _BannerBloccato(),
+        _InputBar(
+          controller: _controller,
+          abilitato: widget.configurato && !_inviando && !_ascoltando,
+          aiSpenta: !ref.watch(aiAbilitataProvider),
+          microfonoAbilitato: widget.configurato && !_inviando,
+          ascoltando: _ascoltando,
+          onInvia: _invia,
+          onMicrofono: _toggleMicrofono,
+        ),
+      ],
     );
   }
 }
@@ -259,23 +327,11 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Cerca',
-                  style: AppTypography.headline.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Risponde solo con i dati della tua collezione.',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+            child: Text(
+              'Risponde solo con i dati della tua collezione.',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.textMuted,
+              ),
             ),
           ),
           if (onSvuota != null)

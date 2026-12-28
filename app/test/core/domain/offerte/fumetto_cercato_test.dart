@@ -86,7 +86,7 @@ void main() {
       serieId: 's1',
       nomeSerie: 'Hulk',
       numero: 4,
-      lingueEdizioni: ['italiano', 'English', null, 'inglese'],
+      lingueEdizioni: const ['italiano', 'English', null, 'inglese'],
     );
     expect(f.lingua, LinguaFumetto.inglese);
     expect(f.testoEbay, 'Hulk 4');
@@ -99,5 +99,24 @@ void main() {
     expect(f.testoShopify, 'Watchmen fumetto');
     expect(f.lingua, isNull);
     expect(FumettoCercato.aMano(titolo: 'Tex', numero: '#7').numero, '7');
+  });
+
+  group('modificato', () {
+    final partenza = FumettoCercato.daEdizione(
+      _edizione(serie: 'Hulk', etichetta: '42 Variant', lingua: 'inglese'),
+    );
+
+    test('cambiare solo la lingua conserva l’Edizione di partenza', () {
+      final f = partenza.modificato(titolo: 'Hulk', numero: '42');
+      expect(f.lingua, isNull);
+      expect(f.tipoStampa, TipoStampa.variant);
+      expect(f.edizioneId, 'e1');
+    });
+
+    test('cambiare il fumetto la dimentica', () {
+      final f = partenza.modificato(titolo: 'Hulk', numero: '43');
+      expect(f.tipoStampa, TipoStampa.originale);
+      expect((f.edizioneId, f.serieId), (null, null));
+    });
   });
 }

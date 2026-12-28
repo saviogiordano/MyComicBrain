@@ -163,6 +163,19 @@ void main() {
     expect(find.text('Impostazioni'), findsOneWidget);
   });
 
+  testWidgets('la sezione "Offerte" funziona con l’AI spenta', (tester) async {
+    await pumpCerca(tester, ai: false);
+    await tester.tap(find.text('Offerte'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Titolo o Serie'), findsOneWidget);
+    expect(find.text('Cerca Offerte'), findsOneWidget);
+    expect(
+      find.text('Risponde solo con i dati della tua collezione.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('configurato, nessun messaggio: stato vuoto con i 5 esempi', (
     tester,
   ) async {

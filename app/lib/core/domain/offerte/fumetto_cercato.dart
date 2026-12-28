@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:mycomicbrain/core/data/numero_pulito.dart';
 import 'package:mycomicbrain/core/domain/edizione_dettaglio.dart';
 import 'package:mycomicbrain/core/domain/offerte/testo_annuncio.dart';
@@ -7,7 +8,16 @@ import 'package:mycomicbrain/core/domain/offerte/testo_annuncio.dart';
 enum LinguaFumetto {
   italiano(['italiano', 'italiana', 'italian', 'ita', 'it']),
   inglese(['inglese', 'english', 'eng', 'en', 'americano', 'americana', 'usa']),
-  francese(['francese', 'french', 'francais', 'francaise', 'fra', 'fr']),
+  // "Tome 20" si scrive solo sulle edizioni francesi: in italiano è "tomo".
+  francese([
+    'francese',
+    'french',
+    'francais',
+    'francaise',
+    'tome',
+    'fra',
+    'fr',
+  ]),
   tedesco(['tedesco', 'tedesca', 'german', 'deutsch', 'deutsche', 'de']),
   spagnolo(['spagnolo', 'spagnola', 'spanish', 'espanol', 'castellano', 'es']),
   portoghese(['portoghese', 'portuguese', 'portugues', 'pt']),
@@ -17,6 +27,8 @@ enum LinguaFumetto {
   const LinguaFumetto(this.nomi);
 
   final List<String> nomi;
+
+  String get etichetta => '${name[0].toUpperCase()}${name.substring(1)}';
 
   /// `Edizioni.language` è testo libero ("italiano", "Italian", "it"):
   /// `null` se manca o non si riconosce, e allora non si filtra per lingua.
@@ -71,6 +83,7 @@ enum TipoStampa {
 }
 
 /// Il fumetto di cui si cercano Offerte, da qualunque ingresso (§37.2).
+@immutable
 class FumettoCercato {
   const FumettoCercato({
     required this.titolo,
@@ -152,6 +165,40 @@ class FumettoCercato {
       _ => 'fumetto',
     },
   ].join(' ');
+
+  /// "Modifica ricerca": vale solo per quella ricerca. Se cambia il fumetto
+  /// si perde ciò che si sapeva dell'Edizione di partenza.
+  FumettoCercato modificato({
+    required String titolo,
+    String? numero,
+    LinguaFumetto? lingua,
+  }) {
+    final nuovo = FumettoCercato.aMano(
+      titolo: titolo,
+      numero: numero,
+      lingua: lingua,
+    );
+    if (nuovo.testoEbay != testoEbay) return nuovo;
+    return FumettoCercato(
+      titolo: this.titolo,
+      numero: this.numero,
+      lingua: lingua,
+      tipoStampa: tipoStampa,
+      isbn: isbn,
+      edizioneId: edizioneId,
+      serieId: serieId,
+    );
+  }
+
+  Object get _chiave =>
+      (titolo, numero, lingua, tipoStampa, isbn, edizioneId, serieId);
+
+  @override
+  bool operator ==(Object other) =>
+      other is FumettoCercato && other._chiave == _chiave;
+
+  @override
+  int get hashCode => _chiave.hashCode;
 
   static String? _isbn(String? ean) {
     final cifre = ean?.replaceAll(RegExp(r'[\s-]'), '');

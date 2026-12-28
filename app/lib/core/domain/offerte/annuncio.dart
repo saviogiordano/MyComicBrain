@@ -1,7 +1,14 @@
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 
 /// Le Fonti di Offerte (§37.1), nell'ordine in cui si mostrano.
-enum FonteOfferte { ebay, shopify }
+enum FonteOfferte {
+  ebay('eBay'),
+  shopify('Shopify');
+
+  const FonteOfferte(this.nome);
+
+  final String nome;
+}
 
 /// Nuovo o usato, per il filtro di §37.5.
 enum StatoArticolo { nuovo, usato }
