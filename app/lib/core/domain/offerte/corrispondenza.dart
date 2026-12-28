@@ -430,7 +430,7 @@ class _Numeri {
     r'(?:\bn(?:um(?:ero)?|r|ro|o)?\s*[.°]*\s*|#\s*)(\d+(?:\.\d+)?)(?=[a-d]?\b)',
   );
   static final _volume = RegExp(
-    r'\b(?:vol(?:ume)?|v|tomo)\s*\.?\s*(\d+)(?=\b)',
+    r'\b(?:vol(?:ume)?|v|tom[oe])\s*\.?\s*(\d+)(?=\b)',
   );
   static final _nudo = RegExp(r'(?<![\w.])(\d+(?:\.\d+)?)(?=[a-d]?\b)');
 

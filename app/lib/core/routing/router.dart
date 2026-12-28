@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mycomicbrain/core/auth/session_controller.dart';
 import 'package:mycomicbrain/core/config/funzionalita.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/routing/app_bottom_nav.dart';
 import 'package:mycomicbrain/features/collezione/presentation/collezione_page.dart';
 import 'package:mycomicbrain/features/dashboard/presentation/dashboard_page.dart';
@@ -16,6 +17,7 @@ import 'package:mycomicbrain/features/impostazioni/presentation/elimina_account_
 import 'package:mycomicbrain/features/impostazioni/presentation/impostazioni_page.dart';
 import 'package:mycomicbrain/features/login/presentation/accedi_page.dart';
 import 'package:mycomicbrain/features/login/presentation/benvenuto_page.dart';
+import 'package:mycomicbrain/features/offerte/presentation/risultati_offerte_page.dart';
 import 'package:mycomicbrain/features/ricerca/presentation/ricerca_page.dart';
 import 'package:mycomicbrain/features/scansione/presentation/revisione_page.dart';
 import 'package:mycomicbrain/features/scansione/presentation/riepilogo_page.dart';
@@ -266,6 +268,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => SerieDettaglioPage(
           serieId: state.pathParameters['id']!,
         ),
+      ),
+      // Risultati della ricerca di Offerte (§37.5), unici per tutti gli
+      // ingressi di §37.2.
+      GoRoute(
+        path: '/offerte',
+        builder: (context, state) =>
+            RisultatiOffertePage(iniziale: state.extra! as FumettoCercato),
       ),
       // Eliminazione dell'account (#172), da Impostazioni → Account.
       GoRoute(

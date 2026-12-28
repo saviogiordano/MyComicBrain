@@ -243,6 +243,13 @@ void main() {
       expect(spedizioneMinima([]), isNull);
     });
 
+    test('un punto di ritiro a pagamento è una consegna', () {
+      expect(
+        spedizioneMinima([(nome: 'Locker e Punti di Ritiro', costo: 4.5)]),
+        4.5,
+      );
+    });
+
     test('una consegna gratuita resta gratuita', () {
       expect(spedizioneMinima([(nome: 'Standard', costo: 0)]), 0);
     });

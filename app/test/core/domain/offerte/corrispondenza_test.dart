@@ -144,6 +144,7 @@ void main() {
       'Naruto 20 edizione italiana': (_ok, null),
       'Naruto 20 English': (_no, MotivoCorrispondenza.altraLingua),
       'Naruto 20 Türkçe': (_no, MotivoCorrispondenza.altraLingua),
+      'Naruto - Tome 20': (_no, MotivoCorrispondenza.altraLingua),
       'Naruto 20 manga giapponese': (_ok, null),
     });
     _verifica(_f('Naruto', '20'), {'Naruto 20 English': (_ok, null)});
