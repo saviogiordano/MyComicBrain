@@ -55,6 +55,9 @@ class Annuncio {
 
   /// `null` se la fonte non lo indica.
   final StatoArticolo? statoArticolo;
+
+  /// Lo identifica in qualunque ricerca ricompaia.
+  ({FonteOfferte fonte, String id}) get chiave => (fonte: fonte, id: id);
 }
 
 /// Un [Annuncio] con il suo esito. È un'Offerta (`CONTEXT.md`) solo se non è

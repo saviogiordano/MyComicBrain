@@ -1769,24 +1769,22 @@ Nei casi dubbi, nessuna etichetta.
 - **Notifiche di cancellazione account eBay:** l'endpoint esiste fin dall'inizio, risponde alla verifica iniziale e conferma le notifiche. Non c'è nulla da cancellare, e nome utente e ID ricevuti non vanno nei log. Vi si rinuncia solo con una conferma scritta dell'esenzione.
 - **Fine del contratto eBay:** le preferite eBay si eliminano da Supabase entro 10 giorni e dai dispositivi alla prima risposta "fonte chiusa", avvisando l'utente. Un dispositivo che non apre l'app le conserva fino all'apertura successiva. eBay spento temporaneamente non elimina nulla.
 
-## 37.9 Modello dati indicativo
-
-Nomi da confermare in implementazione.
+## 37.9 Modello dati
 
 ```text
-FavoriteOffer
+offerte_preferite
   id
-  collection_id
-  source                 -- ebay | shopify
-  listing_id             -- unico per collection_id + source
-  listing_url
-  searched_title         -- Serie o titolo cercato
-  searched_number        -- facoltativo
-  searched_language      -- facoltativo
-  comic_id               -- facoltativo, si azzera se l'Edizione è eliminata
-  series_id              -- facoltativo, si azzera se la Serie è eliminata
-  to_verify_reason       -- facoltativo
-  expired_at             -- facoltativo
+  collection_id          -- solo su Supabase
+  fonte                  -- ebay | shopify
+  annuncio_id            -- unico per Collezione + fonte
+  link
+  titolo_cercato         -- Serie o titolo cercato
+  numero_cercato         -- facoltativo
+  lingua_cercata         -- facoltativa
+  edizione_id            -- facoltativo, si azzera se l'Edizione è eliminata
+  serie_id               -- facoltativo, si azzera se la Serie è eliminata
+  motivi_da_verificare   -- facoltativi, anche più d'uno
+  scaduta_il             -- facoltativa
   created_at
 ```
 

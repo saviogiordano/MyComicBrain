@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mycomicbrain/core/data/database.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
@@ -65,9 +68,17 @@ void main() {
   late _Tassi tassi;
   late List<Uri> aperti;
   late SettingsRepository impostazioni;
+  late AppDatabase db;
   var apre = true;
 
   setUp(() async {
+    db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(db.close);
     impostazioni = SettingsRepository.inMemoria();
     await impostazioni.impostaAccettazioneOfferte(
       AccettazioneCondizioni(
@@ -101,6 +112,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          appDatabaseProvider.overrideWithValue(db),
           settingsRepositoryProvider.overrideWithValue(impostazioni),
           fontiOfferteProvider.overrideWithValue([fonte]),
           tassiCambioClientProvider.overrideWithValue(tassi),
@@ -266,6 +278,49 @@ void main() {
     expect(find.text('Tex 701'), findsOneWidget);
     expect(find.text('Numero diverso'), findsOneWidget);
     expect(tassi.chiamate, 0);
+  });
+
+  testWidgets('"Salva" e cuore: restano pieni in un’altra ricerca', (
+    tester,
+  ) async {
+    await cercaTex(
+      tester,
+      _FonteFinta(
+        (_) async => [
+          _a('Tex 700', 5),
+          _a('Tex 700 ristampa', 1),
+          _a('Tex 701', 1),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Salva'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salvata'), findsOneWidget);
+
+    await tester.tap(find.text('Vedi 1 da verificare'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Salva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mostra 1 annuncio scartato'));
+    await tester.pumpAndSettle();
+    // L'annuncio scartato non ha un cuore.
+    expect(find.byIcon(Icons.favorite), findsNWidgets(2));
+    expect(find.byIcon(Icons.favorite_border), findsNothing);
+    expect(aperti, isEmpty);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), '');
+    await tester.tap(find.text('Cerca Offerte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('da verificare'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsNWidgets(2));
+
+    await tester.tap(find.byIcon(Icons.favorite).first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(await db.select(db.offertePreferiteTable).get(), hasLength(1));
   });
 
   testWidgets('apre il sito, e lo dice se non ci riesce', (tester) async {

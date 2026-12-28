@@ -170,6 +170,9 @@ class DriftComicsRepository implements ComicsRepository {
       _db.edizioni,
     )..where((e) => e.serieId.equals(serieId))).get();
     if (edizioni.isNotEmpty) return;
+    await (_db.update(_db.offertePreferiteTable)
+          ..where((p) => p.serieId.equals(serieId)))
+        .write(const OffertePreferiteTableCompanion(serieId: Value(null)));
     await (_db.delete(
       _db.serieTable,
     )..where((s) => s.id.equals(serieId))).go();
@@ -217,6 +220,11 @@ class DriftComicsRepository implements ComicsRepository {
           await (_db.update(_db.edizioni)
                 ..where((e) => e.serieId.equals(dup.id)))
               .write(EdizioniCompanion(serieId: Value(superstite.id)));
+          await (_db.update(_db.offertePreferiteTable)
+                ..where((p) => p.serieId.equals(dup.id)))
+              .write(
+                OffertePreferiteTableCompanion(serieId: Value(superstite.id)),
+              );
           await (_db.delete(
             _db.serieTable,
           )..where((s) => s.id.equals(dup.id))).go();
@@ -2009,6 +2017,9 @@ ORDER BY p.n
     await (_db.delete(
       _db.comicCreator,
     )..where((c) => c.edizioneId.equals(edizioneId))).go();
+    await (_db.update(_db.offertePreferiteTable)
+          ..where((p) => p.edizioneId.equals(edizioneId)))
+        .write(const OffertePreferiteTableCompanion(edizioneId: Value(null)));
     await (_db.delete(
       _db.edizioni,
     )..where((e) => e.id.equals(edizioneId))).go();

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
+import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/offerte/shopify_catalog_client.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
@@ -67,6 +68,14 @@ final condizioniOfferteProvider =
 class CondizioniNonAccettateException implements Exception {
   const CondizioniNonAccettateException();
 }
+
+/// Gli annunci già fra le Offerte preferite: il cuore è pieno in qualunque
+/// ricerca ricompaiano (§37.7).
+final AutoDisposeStreamProvider<Set<ChiaveAnnuncio>> annunciSalvatiProvider =
+    StreamProvider.autoDispose<Set<ChiaveAnnuncio>>(
+      (ref) =>
+          ref.watch(offertePreferiteRepositoryProvider).watchAnnunciSalvati(),
+    );
 
 /// Ciò che una fonte ha risposto, prima di ordine e filtri. I tassi servono
 /// solo se c'è una valuta diversa dall'euro.

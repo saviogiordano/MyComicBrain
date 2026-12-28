@@ -12,6 +12,8 @@ import 'package:mycomicbrain/core/domain/creator.dart';
 import 'package:mycomicbrain/core/domain/formato.dart';
 import 'package:mycomicbrain/core/domain/genere.dart';
 import 'package:mycomicbrain/core/domain/identificazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/valore_stimato.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -579,6 +581,53 @@ class ValoreStimatoTable extends Table {
   ];
 }
 
+/// `OffertaPreferita`: il riferimento a un annuncio salvato (§37.7). Solo
+/// dati nostri, id e link: titolo, foto, prezzo, spedizione, venditore e
+/// condizione dell'annuncio non devono mai avere una colonna, perché i
+/// termini delle fonti vietano di conservarli (ADR-0010).
+@DataClassName('OffertaPreferitaData')
+class OffertePreferiteTable extends Table {
+  @override
+  String get tableName => 'offerte_preferite';
+
+  TextColumn get id => text().clientDefault(uuidV7)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+  TextColumn get fonte => textEnum<FonteOfferte>()();
+
+  /// L'id dell'annuncio sulla fonte.
+  TextColumn get annuncioId => text()();
+  TextColumn get link => text()();
+
+  /// Il fumetto cercato, come Serie o titolo.
+  TextColumn get titoloCercato => text()();
+  TextColumn get numeroCercato => text().nullable()();
+
+  /// Null: "Qualsiasi", o non riconosciuta.
+  TextColumn get linguaCercata => textEnum<LinguaFumetto>().nullable()();
+
+  /// I collegamenti si azzerano se l'Edizione o la Serie viene eliminata: la
+  /// preferita resta.
+  TextColumn get edizioneId => text().nullable().references(Edizioni, #id)();
+  TextColumn get serieId => text().nullable().references(SerieTable, #id)();
+
+  /// I `MotivoCorrispondenza` di un'Offerta "Da verificare", per nome; null
+  /// se corrispondeva.
+  TextColumn get motiviDaVerificare =>
+      text().nullable().map(const StringListConverter())();
+
+  /// Quando l'annuncio è stato visto finito.
+  DateTimeColumn get scadutaIl => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  /// Una sola preferita per annuncio in ogni Collezione.
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {fonte, annuncioId},
+  ];
+}
+
 /// Una Modifica in sospeso della Replica locale (ADR-0008): una scrittura o
 /// un'eliminazione su una tabella replicata, non ancora accolta da Supabase.
 /// La scrivono i trigger di `RegistroModifiche`, solo quando il database è
@@ -681,6 +730,7 @@ class CodaFileTable extends Table {
     ConversazioneTable,
     MessaggioTable,
     ValoreStimatoTable,
+    OffertePreferiteTable,
     RegistroModificheTable,
     OrologioHlcTable,
     StatoSincronizzazioneTable,
@@ -702,7 +752,7 @@ class AppDatabase extends _$AppDatabase {
   final bool replica;
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -710,6 +760,9 @@ class AppDatabase extends _$AppDatabase {
       if (replica) await RegistroModifiche(this).installa();
     },
     onUpgrade: stepByStep(
+      from20To21: (m, schema) async {
+        await m.createTable(schema.offertePreferite);
+      },
       from19To20: (m, schema) async {
         await m.addColumn(
           schema.registroModifiche,
