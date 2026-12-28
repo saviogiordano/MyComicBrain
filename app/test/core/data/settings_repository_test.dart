@@ -3,6 +3,7 @@ import 'package:mycomicbrain/core/data/preferences_shared_preferences_adapter.da
 import 'package:mycomicbrain/core/data/secure_storage.dart';
 import 'package:mycomicbrain/core/data/settings_repository.dart';
 import 'package:mycomicbrain/core/domain/ai_provider.dart';
+import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _SecureStorageInMemoria implements SecureStorage {
@@ -270,5 +271,28 @@ void main() {
 
     await repository.impostaAiAbilitata(abilitata: false);
     expect(repository.aiAbilitata, isFalse);
+  });
+
+  group('condizioni delle Offerte', () {
+    test('accettazione e revoca restano salvate', () async {
+      final repository = SettingsRepository.inMemoria();
+      expect(repository.accettazioneOfferte, isNull);
+
+      final data = DateTime(2026, 12, 28, 10, 30);
+      await repository.impostaAccettazioneOfferte(
+        AccettazioneCondizioni(versione: 3, data: data),
+      );
+      expect(repository.accettazioneOfferte?.versione, 3);
+      expect(repository.accettazioneOfferte?.data.toLocal(), data);
+
+      await repository.impostaAccettazioneOfferte(null);
+      expect(repository.accettazioneOfferte, isNull);
+    });
+
+    test('un valore illeggibile vale come non accettato', () {
+      for (final testo in [null, '', '1', 'x|2026-01-01', '1|ieri']) {
+        expect(AccettazioneCondizioni.daTesto(testo), isNull);
+      }
+    });
   });
 }

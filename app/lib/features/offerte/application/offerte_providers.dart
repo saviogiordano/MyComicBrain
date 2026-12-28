@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
 import 'package:mycomicbrain/core/data/offerte/shopify_catalog_client.dart';
+import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/offerte/tassi_cambio.dart';
@@ -29,6 +31,43 @@ final apriSitoProvider = Provider<Future<bool> Function(Uri)>(
   },
 );
 
+/// L'accettazione valida delle condizioni su questo dispositivo (§37.8),
+/// `null` se manca, è stata revocata o riguarda una versione superata.
+class CondizioniOfferteNotifier extends Notifier<AccettazioneCondizioni?> {
+  @override
+  AccettazioneCondizioni? build() {
+    final salvata = ref.watch(settingsRepositoryProvider).accettazioneOfferte;
+    return salvata?.versione == versioneCondizioniOfferte ? salvata : null;
+  }
+
+  Future<void> accetta() => _imposta(
+    AccettazioneCondizioni(
+      versione: versioneCondizioniOfferte,
+      data: DateTime.now(),
+    ),
+  );
+
+  Future<void> revoca() => _imposta(null);
+
+  Future<void> _imposta(AccettazioneCondizioni? accettazione) async {
+    await ref
+        .read(settingsRepositoryProvider)
+        .impostaAccettazioneOfferte(accettazione);
+    state = accettazione;
+  }
+}
+
+final condizioniOfferteProvider =
+    NotifierProvider<CondizioniOfferteNotifier, AccettazioneCondizioni?>(
+      CondizioniOfferteNotifier.new,
+    );
+
+/// Una fonte è stata interrogata senza condizioni accettate: la UI non
+/// dovrebbe arrivarci.
+class CondizioniNonAccettateException implements Exception {
+  const CondizioniNonAccettateException();
+}
+
 /// Ciò che una fonte ha risposto, prima di ordine e filtri. I tassi servono
 /// solo se c'è una valuta diversa dall'euro.
 typedef RispostaFonte = ({List<AnnuncioValutato> annunci, TassiCambio? tassi});
@@ -37,9 +76,15 @@ typedef RichiestaFonte = ({FumettoCercato cercato, FonteOfferte fonte});
 
 /// Una richiesta per fonte, così ciascuna compare appena risponde (§37.6).
 /// Vive finché la schermata è aperta: gli annunci restano solo in memoria.
+///
+/// È l'unico punto da cui parte una ricerca, quindi è anche quello che la
+/// ferma senza condizioni accettate, da qualunque ingresso si arrivi.
 final AutoDisposeFutureProviderFamily<RispostaFonte, RichiestaFonte>
 rispostaFonteProvider = FutureProvider.autoDispose
     .family<RispostaFonte, RichiestaFonte>((ref, richiesta) async {
+      if (ref.watch(condizioniOfferteProvider) == null) {
+        throw const CondizioniNonAccettateException();
+      }
       final client = ref
           .watch(fontiOfferteProvider)
           .firstWhere((c) => c.fonte == richiesta.fonte);

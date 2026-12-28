@@ -11,6 +11,8 @@ import 'package:mycomicbrain/features/impostazioni/application/ai_provider.dart'
 import 'package:mycomicbrain/features/impostazioni/application/esportazione_service.dart';
 import 'package:mycomicbrain/features/impostazioni/application/importazione_service.dart';
 import 'package:mycomicbrain/features/impostazioni/presentation/sezione_account.dart';
+import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
+import 'package:mycomicbrain/features/offerte/presentation/condizioni_offerte_sheet.dart';
 import 'package:mycomicbrain/features/sincronizzazione/presentation/stato_sincronizzazione.dart';
 import 'package:mycomicbrain/features/tutorial/application/tutorial_inserimento.dart';
 
@@ -794,6 +796,19 @@ class _ImpostazioniPageState extends ConsumerState<ImpostazioniPage> {
                               : _ripristinaCoverMancanti,
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  const SectionHeader(label: 'Offerte'),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: _Riga(
+                      titolo: 'Condizioni delle Offerte',
+                      valore: ref.watch(condizioniOfferteProvider) == null
+                          ? 'Non accettate'
+                          : 'Accettate',
+                      onTap: () => unawaited(mostraCondizioniOfferte(context)),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),

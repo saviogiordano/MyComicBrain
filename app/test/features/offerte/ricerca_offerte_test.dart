@@ -6,8 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
+import 'package:mycomicbrain/core/data/providers.dart';
+import 'package:mycomicbrain/core/data/settings_repository.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/offerte/tassi_cambio.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
@@ -61,9 +64,17 @@ Annuncio _a(
 void main() {
   late _Tassi tassi;
   late List<Uri> aperti;
+  late SettingsRepository impostazioni;
   var apre = true;
 
-  setUp(() {
+  setUp(() async {
+    impostazioni = SettingsRepository.inMemoria();
+    await impostazioni.impostaAccettazioneOfferte(
+      AccettazioneCondizioni(
+        versione: versioneCondizioniOfferte,
+        data: DateTime(2026, 12, 28),
+      ),
+    );
     tassi = _Tassi();
     aperti = [];
     apre = true;
@@ -90,6 +101,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          settingsRepositoryProvider.overrideWithValue(impostazioni),
           fontiOfferteProvider.overrideWithValue([fonte]),
           tassiCambioClientProvider.overrideWithValue(tassi),
           apriSitoProvider.overrideWithValue((link) async {
@@ -110,6 +122,101 @@ void main() {
     await tester.tap(find.text('Cerca Offerte'));
     await tester.pumpAndSettle();
   }
+
+  group('Condizioni', () {
+    setUp(() => impostazioni.impostaAccettazioneOfferte(null));
+
+    testWidgets('accettando si cerca subito, e poi non si chiede più', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta((_) async => [_a('Tex 700', 5)]);
+      await cercaTex(tester, fonte);
+      expect(find.text('Accetta e cerca'), findsOneWidget);
+      expect(fonte.cercati, isEmpty);
+
+      await tester.tap(find.text('Accetta e cerca'));
+      await tester.pumpAndSettle();
+      expect(find.text('La migliore'), findsOneWidget);
+      expect(fonte.cercati, hasLength(1));
+      expect(
+        impostazioni.accettazioneOfferte?.versione,
+        versioneCondizioniOfferte,
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pumpAndSettle();
+      expect(find.text('Accetta e cerca'), findsNothing);
+      expect(find.text('La migliore'), findsOneWidget);
+    });
+
+    testWidgets('chi rifiuta non cerca, e il foglio torna a ogni tentativo', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta((_) async => [_a('Tex 700', 5)]);
+      await cercaTex(tester, fonte);
+      Future<void> rifiuta() async {
+        expect(find.text('Accetta e cerca'), findsOneWidget);
+        await tester.tap(find.text('Non ora'));
+        await tester.pumpAndSettle();
+        expect(find.text('Accetta e cerca'), findsNothing);
+      }
+
+      await rifiuta();
+      await tester.tap(find.text('Aggiorna'));
+      await tester.pumpAndSettle();
+      await rifiuta();
+      await tester.tap(find.text('Rivedi le condizioni'));
+      await tester.pumpAndSettle();
+      await rifiuta();
+      await tester.tap(find.text('Modifica ricerca'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Cerca'));
+      await tester.pumpAndSettle();
+      await rifiuta();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pumpAndSettle();
+      await rifiuta();
+      expect(fonte.cercati, isEmpty);
+    });
+
+    testWidgets('una versione superata va riaccettata', (tester) async {
+      await impostazioni.impostaAccettazioneOfferte(
+        AccettazioneCondizioni(
+          versione: versioneCondizioniOfferte - 1,
+          data: DateTime(2026),
+        ),
+      );
+      final fonte = _FonteFinta((_) async => []);
+      await cercaTex(tester, fonte);
+      expect(find.text('Accetta e cerca'), findsOneWidget);
+      expect(fonte.cercati, isEmpty);
+    });
+
+    test('il provider non interroga le fonti, qualunque sia la UI', () async {
+      final fonte = _FonteFinta((_) async => []);
+      final container = ProviderContainer(
+        overrides: [
+          settingsRepositoryProvider.overrideWithValue(impostazioni),
+          fontiOfferteProvider.overrideWithValue([fonte]),
+        ],
+      );
+      addTearDown(container.dispose);
+      await expectLater(
+        container.read(
+          rispostaFonteProvider((
+            cercato: const FumettoCercato(titolo: 'Tex'),
+            fonte: FonteOfferte.shopify,
+          )).future,
+        ),
+        throwsA(isA<CondizioniNonAccettateException>()),
+      );
+      expect(fonte.cercati, isEmpty);
+    });
+  });
 
   testWidgets('senza titolo non cerca', (tester) async {
     final fonte = _FonteFinta((_) async => []);
