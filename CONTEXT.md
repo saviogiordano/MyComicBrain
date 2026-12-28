@@ -33,6 +33,18 @@ _Avoid_: Valutazione condition (quella di §8.6 è la stima della condizione fis
 **Valore stimato della collezione**:
 La somma dei Valori stimati di tutte le Copie possedute (stesso criterio di Copia posseduta: `prestata` conta, `venduta`/`persa` no) — non delle Edizioni, quindi due Copie della stessa Edizione contano entrambe. Alimenta i KPI di Dashboard (§4.1) e Statistiche (§14).
 
+**Offerta**:
+Un annuncio di vendita attivo, su un sito esterno, per una certa Edizione: ha un prezzo, un venditore e un link. L'Edizione può non essere ancora in catalogo (un Numero mancante, un fumetto cercato a mano). L'app la mostra e apre il sito: l'acquisto avviene sempre fuori. È **corrispondente** se titolo, numero, lingua e tipo di stampa non contraddicono il fumetto cercato, **da verificare** se resta un dubbio dichiarato (lotto, ristampa, serie affine): solo una corrispondente può essere indicata come la migliore. Un annuncio **scartato** (altro numero, altra lingua, non un fumetto) non è un'Offerta e non si può salvare.
+_Avoid_: Valore stimato (è una stima di mercato, non qualcosa che si può comprare), In vendita (riguarda le Copie del proprietario, non annunci altrui), Proposta di scambio (§36, fra utenti dell'app)
+
+**Fonte di Offerte**:
+Un servizio esterno da cui l'app legge Offerte (oggi eBay e Shopify Global Catalog). Un sito che l'app può solo aprire con una ricerca già scritta (es. Vinted, Subito) non è una Fonte di Offerte: l'app non ne legge gli annunci, che quindi non sono Offerte e non si possono salvare.
+_Avoid_: Provider (riguarda i servizi configurati dall'utente in Impostazioni, §12), negozio, venditore (è chi pubblica l'Offerta)
+
+**Offerta preferita**:
+Il riferimento a una singola Offerta che l'utente ha salvato per ritrovarla: quell'annuncio, per quel fumetto cercato. Prezzo, venditore e disponibilità sono sempre quelli attuali dell'annuncio, non quelli del salvataggio. Appartiene alla Collezione, che può avere una sola Offerta preferita per annuncio. È **scaduta** se l'annuncio è finito o non esiste più, **esaurita** se l'annuncio esiste ma non ha più pezzi disponibili. Una scaduta non si trasforma in una ricerca di altre Offerte per lo stesso fumetto. Resta anche quando il fumetto entra in collezione: l'app lo segnala, ma non sa se è stato comprato proprio da quell'annuncio.
+_Avoid_: wishlist (idea distinta, §29: il desiderio di avere un fumetto, a prescindere da un annuncio), Preferiti da solo (ambiguo: non sono fumetti preferiti)
+
 **Duplicato**:
 Un'edizione con due o più copie posseduta contemporaneamente. Non riguarda edizioni diverse della stessa opera (quello è riconoscimento, non duplicazione) — vedi Opera/Edizione.
 _Avoid_: Copia doppia (ambiguo su cosa si stia contando — l'edizione o le copie in eccesso)
@@ -105,7 +117,7 @@ Un valore 0–100% assegnato a un Candidato durante l'identificazione (§6.3), c
 _Avoid_: Score (ok in prosa tecnica, non come termine di modello), affidabilità (ambiguo con la condizione fisica della Copia)
 
 **Assistente**:
-L'unica funzione di ricerca dell'app (§10): un'interfaccia conversazionale (testo o voce) raggiungibile dalla voce "Cerca" della bottom nav, che interroga la collezione dell'utente in linguaggio naturale e non inventa informazioni mancanti. Fonde in un'unica funzione l'ex ricerca a campi strutturati e l'ex "AI Assistant" (§14, ora confluito in §10) — non esiste più una schermata di ricerca a campi separata. Deciso su [Mappa — Ricerca conversazionale e Assistente](https://github.com/saviogiordano/MyComicBrain/issues/118).
+L'unica funzione di ricerca nella collezione (§10): un'interfaccia conversazionale (testo o voce) raggiungibile dalla voce "Cerca" della bottom nav, che interroga la collezione dell'utente in linguaggio naturale e non inventa informazioni mancanti. Può aprire una ricerca di Offerte già compilata, ma non ne legge i risultati. Fonde in un'unica funzione l'ex ricerca a campi strutturati e l'ex "AI Assistant" (§14, ora confluito in §10) — non esiste più una schermata di ricerca a campi separata. Deciso su [Mappa — Ricerca conversazionale e Assistente](https://github.com/saviogiordano/MyComicBrain/issues/118).
 _Avoid_: Ricerca (ambiguo — nome del requisito/funzionalità in prosa, non di questa interfaccia specifica), Cerca (nome della voce di navigazione, non dell'interfaccia stessa)
 
 **Provider AI Visivo** / **Provider AI Testuale**:
