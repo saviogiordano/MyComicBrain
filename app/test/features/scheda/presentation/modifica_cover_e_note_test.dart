@@ -102,9 +102,12 @@ void main() {
   }
 
   /// Lascia avanzare l'I/O vero (copia dei file, drift) alternandolo ai
-  /// frame: le sue continuazioni girano nella zona finta del test.
-  Future<void> attendiIO(WidgetTester tester) async {
-    for (var i = 0; i < 10; i++) {
+  /// frame: le sue continuazioni girano nella zona finta del test. Quanto
+  /// dura dipende dal carico del computer: con [fino] si attende il suo
+  /// effetto, al massimo 10 secondi, invece di un tempo fisso.
+  Future<void> attendiIO(WidgetTester tester, {bool Function()? fino}) async {
+    final giri = fino == null ? 10 : 500;
+    for (var i = 0; i < giri && !(fino?.call() ?? false); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -113,17 +116,32 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> scegliDallaGalleria(WidgetTester tester) async {
+  ImageProvider? coverMostrata(WidgetTester tester) =>
+      tester.widgetList<Image>(find.byType(Image)).firstOrNull?.image;
+
+  /// Con [cambia] attende che la pagina mostri la cover nuova.
+  Future<void> scegliDallaGalleria(
+    WidgetTester tester, {
+    bool cambia = false,
+  }) async {
+    final prima = coverMostrata(tester);
     await tester.tap(find.text('Cambia cover'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Scegli dalla galleria'));
     // Copia del file in copertine/: I/O vero.
-    await attendiIO(tester);
+    await attendiIO(
+      tester,
+      fino: cambia ? () => coverMostrata(tester) != prima : null,
+    );
   }
 
   Future<String?> salvaECover(WidgetTester tester, String edizioneId) async {
     await tester.tap(find.text('Salva'));
-    await attendiIO(tester);
+    // A salvataggio concluso si torna alla pagina sotto.
+    await attendiIO(
+      tester,
+      fino: () => find.text('vai').evaluate().isNotEmpty,
+    );
     return tester.runAsync<String?>(
       () => repository.coverImageGrezzoDi(edizioneId),
     );
@@ -142,7 +160,7 @@ void main() {
       },
     );
 
-    await scegliDallaGalleria(tester);
+    await scegliDallaGalleria(tester, cambia: true);
     final cover = await salvaECover(tester, edizioneId);
 
     expect(sorgenti, [ImageSource.gallery]);
