@@ -1604,7 +1604,7 @@ Serve un tool aggiuntivo rispetto ai cinque di [ADR-0002](adr/0002-tool-calling-
 | A mano | titolo, più il numero se c'è | quella scelta, "Qualsiasi" all'inizio |
 
 - Con lingua ignota o "Qualsiasi" non si filtra per lingua.
-- Su Shopify si aggiunge al testo "fumetto italiano" o "comic", secondo la lingua. Editore e anno non entrano nel testo.
+- Su Shopify si aggiunge al testo "fumetto italiano" o "comic", secondo la lingua; "fumetto" se è ignota, "Qualsiasi" o un'altra. Editore e anno non entrano nel testo.
 - Per un'Edizione senza numero con ISBN (978/979), su eBay si cerca anche per codice, con una seconda chiamata. Non vale per i codici degli albi da edicola.
 - Per il resto si fa una chiamata per fonte: 50 risultati su eBay e altrettanti su Shopify, se ammessi, senza "carica altri". La schermata dice che "la migliore" vale fra gli annunci letti.
 - "Modifica ricerca" corregge titolo, numero e lingua solo per quella ricerca, senza toccare Edizione o Serie.
@@ -1630,6 +1630,7 @@ Ogni annuncio riceve un esito, ricavato quasi solo dal suo titolo. Le regole a v
 | Articolo | albo | cofanetto, incompleto, senza copertina | carte, puzzle, poster, buste, solo copertina |
 
 - Prezzi in lire ("L.700"), sconti ("50%"), anni, annate ("Anno IX") e "Vol. 1" della serie non contano come numero. "699.1" non equivale a "699".
+- Se il numero cercato sembra un anno e l'annuncio non lo introduce con "n." o "#" ("Topolino 2000"), è Da verificare.
 - Partendo da un'Edizione che è una ristampa o una variant, sono Corrispondenti gli annunci dello stesso tipo; gli altri sono Da verificare.
 - Per i lotti si scrive "prezzo dell'annuncio, non del singolo albo", senza dividerlo per il numero di albi.
 - L'elenco di parole che escludono un articolo è breve e sta in un solo punto del codice. Una parola presente nel titolo cercato non esclude.
