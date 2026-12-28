@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
@@ -104,7 +107,12 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
           ),
         ),
       if (migliore != null)
-        _Migliore(offerta: migliore, onApri: () => _apri(migliore)),
+        _Migliore(
+          offerta: migliore,
+          onApri: () => _apri(migliore),
+          salvata: _salvata(migliore),
+          onSalva: () => _cambiaPreferita(migliore),
+        ),
       if (nAltre > 0) ...[
         const SizedBox(height: AppSpacing.xs),
         Align(
@@ -123,8 +131,7 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
           ),
         ),
         if (_aperto) ...[
-          for (final o in altre)
-            _RigaOfferta(offerta: o, onApri: () => _apri(o)),
+          for (final o in altre) _riga(o),
           if (dubbie.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -133,8 +140,7 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
                 color: AppColors.textSecondary,
               ),
             ),
-            for (final o in dubbie)
-              _RigaOfferta(offerta: o, onApri: () => _apri(o)),
+            for (final o in dubbie) _riga(o),
           ],
         ],
       ],
@@ -144,7 +150,33 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
     ];
   }
 
+  Widget _riga(Offerta offerta) => _RigaOfferta(
+    offerta: offerta,
+    onApri: () => _apri(offerta),
+    salvata: _salvata(offerta),
+    onSalva: () => _cambiaPreferita(offerta),
+  );
+
   void _apri(Offerta offerta) => widget.onApri(offerta.annuncio);
+
+  bool _salvata(Offerta offerta) =>
+      ref
+          .watch(annunciSalvatiProvider)
+          .valueOrNull
+          ?.contains(offerta.annuncio.chiave) ??
+      false;
+
+  void _cambiaPreferita(Offerta offerta) {
+    final preferite = ref.read(offertePreferiteRepositoryProvider);
+    final salvate = ref.read(annunciSalvatiProvider).valueOrNull;
+    // Finché non si sa se è già salvata, un tocco potrebbe fare il contrario.
+    if (salvate == null) return;
+    unawaited(
+      salvate.contains(offerta.annuncio.chiave)
+          ? preferite.elimina(offerta.annuncio.chiave)
+          : preferite.salva(widget.cercato, offerta.valutato),
+    );
+  }
 
   String _vediAltre({
     required int altre,
@@ -261,10 +293,17 @@ class _Avviso extends StatelessWidget {
 
 /// La migliore della fonte, con i pulsanti scritti per esteso.
 class _Migliore extends StatelessWidget {
-  const _Migliore({required this.offerta, required this.onApri});
+  const _Migliore({
+    required this.offerta,
+    required this.onApri,
+    required this.salvata,
+    required this.onSalva,
+  });
 
   final Offerta offerta;
   final VoidCallback onApri;
+  final bool salvata;
+  final VoidCallback onSalva;
 
   @override
   Widget build(BuildContext context) {
@@ -314,16 +353,33 @@ class _Migliore extends StatelessWidget {
           icon: const Icon(Icons.open_in_new, size: 18),
           label: Text('Apri su ${annuncio.fonte.nome}'),
         ),
+        const SizedBox(height: AppSpacing.xs),
+        OutlinedButton.icon(
+          onPressed: onSalva,
+          icon: Icon(
+            salvata ? Icons.favorite : Icons.favorite_border,
+            size: 18,
+            color: salvata ? AppColors.accent : null,
+          ),
+          label: Text(salvata ? 'Salvata' : 'Salva'),
+        ),
       ],
     );
   }
 }
 
 class _RigaOfferta extends StatelessWidget {
-  const _RigaOfferta({required this.offerta, required this.onApri});
+  const _RigaOfferta({
+    required this.offerta,
+    required this.onApri,
+    required this.salvata,
+    required this.onSalva,
+  });
 
   final Offerta offerta;
   final VoidCallback onApri;
+  final bool salvata;
+  final VoidCallback onSalva;
 
   @override
   Widget build(BuildContext context) {
@@ -361,11 +417,13 @@ class _RigaOfferta extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
-            Icon(
-              Icons.open_in_new,
-              size: 16,
-              color: AppColors.textSecondary,
+            IconButton(
+              onPressed: onSalva,
+              tooltip: salvata ? 'Togli dalle preferite' : 'Salva',
+              icon: Icon(
+                salvata ? Icons.favorite : Icons.favorite_border,
+                color: salvata ? AppColors.accent : AppColors.textSecondary,
+              ),
             ),
           ],
         ),

@@ -1,0 +1,181 @@
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mycomicbrain/core/data/database.dart';
+import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
+import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
+import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
+
+void main() {
+  late AppDatabase db;
+  late OffertePreferiteRepository preferite;
+  late DriftComicsRepository catalogo;
+
+  setUp(() {
+    db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    preferite = OffertePreferiteRepository(db);
+    catalogo = DriftComicsRepository(db);
+  });
+  tearDown(() => db.close());
+
+  AnnuncioValutato annuncio(
+    String id, {
+    FonteOfferte fonte = FonteOfferte.shopify,
+    Corrispondenza corrispondenza = const Corrispondenza(
+      esito: EsitoCorrispondenza.corrispondente,
+    ),
+  }) => AnnuncioValutato(
+    Annuncio(
+      fonte: fonte,
+      id: id,
+      link: Uri.parse('https://negozio.example/$id?variant=1&_gsid=x'),
+      titolo: 'Titolo del venditore',
+      prezzo: 5,
+      valuta: 'EUR',
+      venditore: 'Negozio',
+    ),
+    corrispondenza,
+  );
+  const tex = FumettoCercato(
+    titolo: 'Tex',
+    numero: '700',
+    lingua: LinguaFumetto.italiano,
+  );
+  Future<List<OffertaPreferitaData>> righe() =>
+      db.select(db.offertePreferiteTable).get();
+
+  test('conserva solo il riferimento, mai il contenuto (ADR-0010)', () async {
+    // Una colonna nuova va confrontata con i termini delle fonti.
+    expect(
+      [for (final c in db.offertePreferiteTable.$columns) c.$name],
+      [
+        'id',
+        'fonte',
+        'annuncio_id',
+        'link',
+        'titolo_cercato',
+        'numero_cercato',
+        'lingua_cercata',
+        'edizione_id',
+        'serie_id',
+        'motivi_da_verificare',
+        'scaduta_il',
+        'created_at',
+      ],
+    );
+
+    await preferite.salva(tex, annuncio('1'));
+    final p = (await righe()).single;
+    expect(p.link, 'https://negozio.example/1?variant=1&_gsid=x');
+    expect((p.titoloCercato, p.numeroCercato), ('Tex', '700'));
+    expect(p.linguaCercata, LinguaFumetto.italiano);
+    expect(p.motiviDaVerificare, isNull);
+    expect('$p', isNot(contains('venditore')));
+  });
+
+  test('una sola per annuncio, legata al primo fumetto', () async {
+    await preferite.salva(tex, annuncio('1'));
+    await preferite.salva(
+      const FumettoCercato(titolo: 'Zagor'),
+      annuncio('1'),
+    );
+    await preferite.salva(tex, annuncio('1', fonte: FonteOfferte.ebay));
+    expect(
+      [for (final p in await righe()) (p.fonte, p.titoloCercato)],
+      unorderedEquals([
+        (FonteOfferte.shopify, 'Tex'),
+        (FonteOfferte.ebay, 'Tex'),
+      ]),
+    );
+
+    await preferite.elimina((fonte: FonteOfferte.shopify, id: '1'));
+    expect(await preferite.watchAnnunciSalvati().first, {
+      (fonte: FonteOfferte.ebay, id: '1'),
+    });
+  });
+
+  test(
+    '"Da verificare" conserva i motivi, uno scartato non si salva',
+    () async {
+      await preferite.salva(
+        tex,
+        annuncio(
+          '1',
+          corrispondenza: const Corrispondenza(
+            esito: EsitoCorrispondenza.daVerificare,
+            motivi: [MotivoCorrispondenza.lotto, MotivoCorrispondenza.ristampa],
+          ),
+        ),
+      );
+      expect((await righe()).single.motiviDaVerificare, ['lotto', 'ristampa']);
+
+      expect(
+        () => preferite.salva(
+          tex,
+          annuncio(
+            '2',
+            corrispondenza: const Corrispondenza(
+              esito: EsitoCorrispondenza.scartato,
+            ),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(await righe(), hasLength(1));
+    },
+  );
+
+  test('eliminando Edizione e Serie resta, senza collegamento', () async {
+    final serieId = await catalogo.aggiungiSerie(name: 'Tex');
+    final operaId = await catalogo.aggiungiOpera(title: 'Tex');
+    Future<String> edizione(int n) => catalogo.aggiungiEdizione(
+      operaId: operaId,
+      serieId: serieId,
+      issueNumber: n,
+    );
+    final e1 = await edizione(1);
+    final e2 = await edizione(2);
+    final cercato = FumettoCercato(
+      titolo: 'Tex',
+      numero: '1',
+      edizioneId: e1,
+      serieId: serieId,
+    );
+    await preferite.salva(cercato, annuncio('1'));
+
+    await catalogo.eliminaEdizione(e1);
+    var p = (await righe()).single;
+    expect((p.edizioneId, p.serieId), (null, serieId));
+
+    // L'ultima Edizione porta via anche la Serie.
+    await catalogo.eliminaEdizione(e2);
+    p = (await righe()).single;
+    expect((p.edizioneId, p.serieId), (null, null));
+
+    // Salvata da una ricerca rimasta aperta dopo l'eliminazione.
+    await preferite.salva(cercato, annuncio('2'));
+    p = (await righe()).last;
+    expect((p.edizioneId, p.serieId), (null, null));
+  });
+
+  test('unendo Serie duplicate segue la Serie che resta', () async {
+    for (final id in ['a', 'b']) {
+      await db
+          .into(db.serieTable)
+          .insert(SerieTableCompanion.insert(id: Value(id), name: 'Tex'));
+    }
+    await preferite.salva(
+      const FumettoCercato(titolo: 'Tex', serieId: 'b'),
+      annuncio('1'),
+    );
+    await catalogo.unisciSerieDuplicate();
+    expect((await righe()).single.serieId, 'a');
+  });
+}

@@ -21,6 +21,7 @@ import 'package:mycomicbrain/core/data/identificazione_pipeline.dart';
 import 'package:mycomicbrain/core/data/image_crop_service.dart';
 import 'package:mycomicbrain/core/data/locale_assistente_client.dart';
 import 'package:mycomicbrain/core/data/locale_cover_analysis_client.dart';
+import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/openai_assistente_client.dart';
 import 'package:mycomicbrain/core/data/openai_cover_analysis_client.dart';
 import 'package:mycomicbrain/core/data/openrouter_assistente_client.dart';
@@ -167,6 +168,18 @@ final comicsRepositoryProvider = Provider<ComicsRepository>((ref) {
     conversazione: conversazione,
   );
 });
+
+/// Le Offerte preferite, nello stesso database di [comicsRepositoryProvider].
+final offertePreferiteRepositoryProvider = Provider<OffertePreferiteRepository>(
+  (ref) {
+    final userId = ref.watch(idUtenteSupabaseProvider);
+    return OffertePreferiteRepository(
+      userId == null
+          ? ref.watch(appDatabaseProvider)
+          : ref.watch(replicheProfiloProvider).database(userId),
+    );
+  },
+);
 
 /// Il motore di Sincronizzazione della Replica del Profilo autenticato
 /// (ADR-0008), `null` in Modalità locale. Parte appena c'è un Profilo
