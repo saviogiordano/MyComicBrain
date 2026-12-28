@@ -13,11 +13,13 @@ import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/features/scheda/presentation/scheda_page.dart';
 
 void main() {
   late AppDatabase db;
   late ComicsRepository repository;
+  FumettoCercato? cercato;
   late Directory tempBase;
 
   setUp(() async {
@@ -48,6 +50,8 @@ void main() {
     String? description,
     String? printingType,
     String? classificazione,
+    int? issueNumber,
+    String? language,
   }) async {
     final operaId = await repository.aggiungiOpera(title: titolo);
     return repository.aggiungiEdizione(
@@ -57,6 +61,8 @@ void main() {
       description: description,
       printingType: printingType,
       classificazione: classificazione,
+      issueNumber: issueNumber,
+      language: language,
     );
   }
 
@@ -77,6 +83,13 @@ void main() {
           builder: (context, state) =>
               SchedaPage(edizioneId: state.pathParameters['id']!),
         ),
+        GoRoute(
+          path: '/offerte',
+          builder: (context, state) {
+            cercato = state.extra! as FumettoCercato;
+            return const Scaffold(body: Text('Offerte'));
+          },
+        ),
       ],
     );
     await tester.pumpWidget(
@@ -87,6 +100,40 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('"Cerca Offerte" passa Serie, numero, lingua e tipo di stampa', (
+    tester,
+  ) async {
+    final serieId = await repository.aggiungiSerie(name: 'Dylan Dog');
+    final edizioneId = await operaEdizione(
+      titolo: 'Dopo mezzanotte',
+      serieId: serieId,
+      issueNumber: 26,
+      language: 'italiano',
+      printingType: 'Ristampa',
+    );
+    await pumpScheda(tester, edizioneId: edizioneId);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Cerca Offerte'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      cercato,
+      FumettoCercato(
+        titolo: 'Dylan Dog',
+        numero: '26',
+        lingua: LinguaFumetto.italiano,
+        tipoStampa: TipoStampa.ristampa,
+        edizioneId: edizioneId,
+        serieId: serieId,
+      ),
+    );
+  });
 
   testWidgets(
     'con 1 sola Copia, la riga è auto-espansa e mostra i suoi campi §8.2',

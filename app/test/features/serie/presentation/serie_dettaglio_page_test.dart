@@ -10,6 +10,7 @@ import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/features/serie/presentation/serie_dettaglio_page.dart';
 
 /// Dettaglio `/serie/:id` (§11, deciso su #97) e il flusso di modifica
@@ -19,8 +20,10 @@ import 'package:mycomicbrain/features/serie/presentation/serie_dettaglio_page.da
 void main() {
   late AppDatabase db;
   late ComicsRepository repository;
+  FumettoCercato? cercato;
 
   setUp(() {
+    cercato = null;
     db = AppDatabase(
       DatabaseConnection(
         NativeDatabase.memory(),
@@ -38,6 +41,7 @@ void main() {
     required int issueNumber,
     String? issueNumberLabel,
     String? coverImage,
+    String? language,
     DateTime? createdAt,
   }) async {
     final operaId = await repository.aggiungiOpera(title: titolo);
@@ -47,6 +51,7 @@ void main() {
       issueNumber: issueNumber,
       issueNumberLabel: issueNumberLabel,
       coverImage: coverImage,
+      language: language,
       createdAt: createdAt,
     );
     await repository.aggiungiCopia(
@@ -73,6 +78,13 @@ void main() {
           builder: (context, state) => SerieDettaglioPage(
             serieId: state.pathParameters['id']!,
           ),
+        ),
+        GoRoute(
+          path: '/offerte',
+          builder: (context, state) {
+            cercato = state.extra! as FumettoCercato;
+            return const Scaffold(body: Text('Offerte'));
+          },
         ),
         GoRoute(
           path: '/scheda/:id',
@@ -357,6 +369,64 @@ void main() {
       expect(find.text('Scheda $variant'), findsOneWidget);
     },
   );
+
+  for (final aCopertine in [false, true]) {
+    testWidgets(
+      'Numero mancante, ${aCopertine ? 'vista a copertine' : 'griglia'}: '
+      'cerca Offerte solo dopo la conferma',
+      (tester) async {
+        final serieId = await repository.aggiungiSerie(
+          name: 'Dylan Dog',
+          totalIssues: 5,
+        );
+        for (final (n, lingua) in [
+          (1, 'inglese'),
+          (2, 'Italiano'),
+          (3, 'italiano'),
+        ]) {
+          await edizioneConCopia(
+            titolo: 'Dylan #$n',
+            serieId: serieId,
+            issueNumber: n,
+            language: lingua,
+          );
+        }
+        await pumpDettaglio(tester, serieId: serieId);
+        if (aCopertine) {
+          await tester.tap(find.byIcon(Icons.grid_view_rounded));
+          await tester.pumpAndSettle();
+        }
+        final quattro = find.descendant(
+          of: find.byType(GridView),
+          matching: find.text('4'),
+        );
+
+        await tester.tap(quattro);
+        await tester.pumpAndSettle();
+        expect(find.text('Dylan Dog 4'), findsOneWidget);
+        expect(find.text('Non è nella tua collezione.'), findsOneWidget);
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        expect(find.text('Dylan Dog 4'), findsNothing);
+        expect(cercato, isNull);
+
+        await tester.tap(quattro);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cerca Offerte'));
+        await tester.pumpAndSettle();
+        expect(
+          cercato,
+          FumettoCercato(
+            titolo: 'Dylan Dog',
+            numero: '4',
+            lingua: LinguaFumetto.italiano,
+            serieId: serieId,
+          ),
+        );
+      },
+    );
+  }
 
   testWidgets(
     'CTA "Imposta numero totale" apre il bottom sheet (variante B, #99)',

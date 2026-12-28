@@ -812,6 +812,28 @@ void contrattoCatalogo(CreaAdapter crea) {
     );
   });
 
+  test('lingueEdizioniDiSerie: tutte le Edizioni della Serie, anche senza '
+      'Copie', () async {
+    final serieId = await repo.aggiungiSerie(name: 'Tex');
+    final altra = await repo.aggiungiSerie(name: 'Zagor');
+    final operaId = await repo.aggiungiOpera(title: 'Albo');
+    for (final (serie, lingua) in [
+      (serieId, 'italiano'),
+      (serieId, null),
+      (altra, 'inglese'),
+    ]) {
+      await repo.aggiungiEdizione(
+        operaId: operaId,
+        serieId: serie,
+        language: lingua,
+      );
+    }
+    expect(
+      await repo.lingueEdizioniDiSerie(serieId),
+      unorderedEquals(['italiano', null]),
+    );
+  });
+
   group('edizioniPosseduteDiSerie / coverDefaultDiSerie', () {
     test(
       'edizioniPosseduteDiSerie: solo possedute, ordinate per numero poi data',

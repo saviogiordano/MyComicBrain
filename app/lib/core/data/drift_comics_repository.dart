@@ -1592,6 +1592,18 @@ ORDER BY p.n
   }
 
   @override
+  Future<List<String?>> lingueEdizioniDiSerie(String serieId) {
+    final query = _db.selectOnly(_db.edizioni)
+      ..addColumns([_db.edizioni.language])
+      ..where(_db.edizioni.serieId.equals(serieId))
+      ..orderBy([
+        OrderingTerm.asc(_db.edizioni.createdAt),
+        OrderingTerm.asc(_db.edizioni.id),
+      ]);
+    return query.map((r) => r.read(_db.edizioni.language)).get();
+  }
+
+  @override
   Future<String?> coverDefaultDiSerie(String serieId) async {
     final query =
         _db.select(_db.edizioni).join([
