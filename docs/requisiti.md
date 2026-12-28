@@ -1646,7 +1646,7 @@ Ogni annuncio riceve un esito, ricavato quasi solo dal suo titolo. Le regole a v
 5. **Shopify non indica il paese:** un solo avviso per riquadro, "Paese del venditore non indicato: possibili dazi e IVA".
 6. Un'asta con "Compralo subito" si considera a quel prezzo.
 
-**Filtri**, spenti all'inizio e applicati ai risultati già scaricati: solo venditori UE (nasconde anche quelli di paese ignoto, quindi tutto Shopify, e lo dice), solo spedizione nota, nuovo/usato. Con un filtro attivo la migliore si ricalcola fra le Offerte visibili; se i filtri nascondono tutto, il riquadro dice quante sono nascoste.
+**Filtri**, spenti all'inizio e applicati ai risultati già scaricati: solo venditori UE (nasconde anche quelli di paese ignoto, quindi tutto Shopify, e lo dice), solo spedizione nota, nuovo/usato (nasconde anche gli annunci che non lo dichiarano). Con un filtro attivo la migliore si ricalcola fra le Offerte visibili; se i filtri nascondono tutto, il riquadro dice quante sono nascoste.
 
 **Schermata:**
 

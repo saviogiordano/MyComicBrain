@@ -3,6 +3,9 @@ import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 /// Le Fonti di Offerte (§37.1), nell'ordine in cui si mostrano.
 enum FonteOfferte { ebay, shopify }
 
+/// Nuovo o usato, per il filtro di §37.5.
+enum StatoArticolo { nuovo, usato }
+
 /// Un annuncio come lo restituisce una fonte. Vive solo in memoria: i
 /// termini delle fonti vietano di conservarne il contenuto (ADR-0010).
 class Annuncio {
@@ -19,6 +22,7 @@ class Annuncio {
     this.venditore,
     this.paese,
     this.condizione,
+    this.statoArticolo,
   });
 
   final FonteOfferte fonte;
@@ -38,7 +42,12 @@ class Annuncio {
 
   /// Codice ISO 3166-1 alpha-2, `null` se la fonte non lo indica.
   final String? paese;
+
+  /// La condizione com'è scritta nell'annuncio, solo da mostrare.
   final String? condizione;
+
+  /// `null` se la fonte non lo indica.
+  final StatoArticolo? statoArticolo;
 }
 
 /// Un [Annuncio] con il suo esito. È un'Offerta (`CONTEXT.md`) solo se non è
