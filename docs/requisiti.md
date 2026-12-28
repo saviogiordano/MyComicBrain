@@ -366,6 +366,10 @@ Oltre alla sola visualizzazione, la scheda deve permettere:
 - eliminare l'intera edizione (tutte le copie), con richiesta di conferma esplicita se sono presenti più copie o dati personali già inseriti (prezzo, note, ...);
 - l'app deve avvisare chiaramente prima di un'eliminazione, in quanto non è garantito poterla annullare.
 
+**Offerte**
+
+- cercare Offerte sul web per l'edizione (§37).
+
 ## 8.5 Gestione delle copie
 
 Il modello dati deve distinguere il **fumetto/edizione** dalla **copia fisica**.
@@ -440,7 +444,7 @@ Esempio:
 
 # 10. Ricerca
 
-L'unica funzione di ricerca dell'app è l'**Assistente**: un'interfaccia conversazionale (testo o voce), raggiungibile esclusivamente dalla voce "Cerca" della bottom nav — non esiste una schermata di ricerca a campi separata, né un pulsante/schermo AI distinto altrove (in particolare il pulsante AI in alto a destra sulla Dashboard è eliminato, senza sostituto). Fonde in sé quello che nelle versioni precedenti di questo documento era descritto separatamente come §14 "AI Assistant" — vedi [Mappa — Ricerca conversazionale e Assistente](https://github.com/saviogiordano/MyComicBrain/issues/118).
+L'unica funzione di ricerca **nella collezione** è l'**Assistente**: un'interfaccia conversazionale (testo o voce), raggiungibile esclusivamente dalla voce "Cerca" della bottom nav, che ospita anche la ricerca di Offerte sul web (§37) in una sezione distinta — non esiste una schermata di ricerca a campi separata, né un pulsante/schermo AI distinto altrove (in particolare il pulsante AI in alto a destra sulla Dashboard è eliminato, senza sostituto). Fonde in sé quello che nelle versioni precedenti di questo documento era descritto separatamente come §14 "AI Assistant" — vedi [Mappa — Ricerca conversazionale e Assistente](https://github.com/saviogiordano/MyComicBrain/issues/118).
 
 L'Assistente deve poter rispondere a richieste sia di filtro puntuale sia di analisi/aggregazione sulla collezione, operando sempre sui dati reali dell'utente — non deve mai inventare informazioni mancanti. Copre almeno la ricerca per:
 
@@ -502,6 +506,8 @@ L'app deve poter calcolare automaticamente:
 - numeri duplicati;
 - percentuale di completamento.
 
+Da un numero mancante si possono cercare Offerte sul web (§37.2).
+
 ---
 
 # 12. Impostazioni
@@ -516,7 +522,7 @@ Un interruttore abilita o disabilita tutta l'AI dell'app (Analisi Copertina e As
 - la Scansione non passa dal riconoscimento (§6): nel riepilogo ogni riga è "Da compilare" e apre l'inserimento manuale (§6.3), con la foto come cover;
 - le Scansioni con un'Analisi Copertina già completata restano confermabili, senza poterla rieseguire;
 - le Scansioni in attesa di riconoscimento restano ferme e si possono compilare a mano; riabilitando l'AI riprendono;
-- la voce Cerca resta visibile, ma l'Assistente (§10) è bloccato e rimanda alle Impostazioni: l'app non offre altre ricerche;
+- la voce Cerca resta visibile, ma l'Assistente (§10) è bloccato e rimanda alle Impostazioni: l'app non offre altre ricerche nella collezione. La sezione "Offerte" della stessa voce (§37) funziona normalmente;
 - il Tutorial di inserimento (§5.2) descrive la compilazione a mano e si chiude sulla tappa del riepilogo.
 
 ## Provider AI
@@ -560,6 +566,10 @@ API key: ••••••••••••
 ```
 
 Le chiavi API sono dati sensibili e devono essere conservate in modo sicuro sul device (vedi §27 Sicurezza).
+
+## Offerte
+
+- "Condizioni delle Offerte": permette di rileggere e revocare le condizioni accettate per cercare Offerte (§37.8). Le fonti non richiedono configurazione.
 
 ## Aiuto
 
@@ -706,6 +716,7 @@ Requisiti:
 - se l'account è nuovo, i dati locali migrano nella Collezione appena creata; se l'account esiste già (login da un altro device), i dati locali si uniscono (merge) alla Collezione remota esistente, senza deduplica automatica;
 - solo il primo account creato su un device eredita i suoi dati locali: un secondo Profilo (§17.1) creato sullo stesso device parte con una Collezione vuota;
 - migrano il catalogo confermato (Opere/Edizioni/Copie/Serie/Creator/Personaggi/Tag) e le Scansioni/Analisi Copertina/Identificazione/Candidati non ancora risolti in una Copia, comprese le immagini (caricate su Supabase Storage); la Conversazione con l'Assistente non migra;
+- migrano anche le Offerte preferite (§37.7), senza doppioni dello stesso annuncio;
 - a migrazione riuscita, i dati della Modalità locale vengono svuotati: da quel momento il Profilo lavora sulla propria Replica locale, sincronizzata con Supabase (§18/§19, [ADR-0008](docs/adr/0008-replica-locale-e-sincronizzazione.md));
 - un errore di migrazione blocca l'accesso pieno all'account finché l'utente non completa un nuovo tentativo (mai un fallimento silenzioso in background).
 
@@ -739,7 +750,7 @@ Le funzioni fondamentali devono essere utilizzabili offline:
 
 La ricerca (§10, l'Assistente conversazionale) **non** rientra in questo elenco: richiede in generale una connessione attiva verso il Provider AI Testuale configurato (o un provider Locale raggiungibile in rete) — non esiste più un percorso di ricerca deterministico che funzioni del tutto offline.
 
-Le funzioni AI e il recupero dei metadati possono richiedere connessione.
+Le funzioni AI e il recupero dei metadati possono richiedere connessione. La ricerca di Offerte (§37) la richiede sempre; senza rete, le Offerte preferite mostrano solo i dati conservati.
 
 Le operazioni effettuate offline devono essere sincronizzate successivamente.
 
@@ -760,7 +771,7 @@ Requisiti:
 - esportazione dei propri dati;
 - cifratura dei dati sensibili;
 - gestione GDPR;
-- informativa sul trattamento dei dati;
+- informativa sul trattamento dei dati, compresi quelli usati per cercare Offerte (§37.8);
 - possibilità di scegliere se conservare o meno le immagini originali.
 
 Per utenti europei sarebbe inoltre opportuno prevedere una configurazione dell'infrastruttura che consenta, quando supportato dal provider, di mantenere elaborazione e storage nell'UE.
@@ -769,7 +780,7 @@ Per utenti europei sarebbe inoltre opportuno prevedere una configurazione dell'i
 
 # 21. Architettura tecnica
 
-Nessun backend API custom: l'app Flutter parla direttamente a Supabase (Postgres + Auth) via SDK, con autorizzazione enforced da Row Level Security. Le funzioni Postgres `SECURITY DEFINER` e le Supabase Edge Function coprono la logica che RLS da sola non esprime (es. inviti a una collezione condivisa, audit trail) — restano dentro il progetto Supabase, senza un servizio ospitato a parte. Decisione e motivazione: [ADR-0003](docs/adr/0003-accesso-diretto-a-supabase-senza-backend-custom.md).
+Nessun backend API custom: l'app Flutter parla direttamente a Supabase (Postgres + Auth) via SDK, con autorizzazione enforced da Row Level Security. Le funzioni Postgres `SECURITY DEFINER` e le Supabase Edge Function coprono la logica che RLS da sola non esprime (es. inviti a una collezione condivisa, audit trail) — restano dentro il progetto Supabase, senza un servizio ospitato a parte. Decisione e motivazione: [ADR-0003](docs/adr/0003-accesso-diretto-a-supabase-senza-backend-custom.md). L'unico segreto condiviso è la chiave eBay per la ricerca di Offerte (§37.1), custodito in una Edge Function: [ADR-0009](adr/0009-fonti-di-offerte-e-chiave-ebay-in-edge-function.md).
 
 ```text
                 MOBILE / WEB APP
@@ -1023,6 +1034,10 @@ Un'ultima categoria non è un errore ma un avviso informativo con la stessa supe
 
 Deciso su [Gestione errori dell'Assistente (provider irraggiungibile, query non interpretabile)](https://github.com/saviogiordano/MyComicBrain/issues/124).
 
+## Offerte (§37)
+
+Stati ed errori della ricerca di Offerte sono in §37.6, quelli delle Offerte preferite in §37.7.
+
 ---
 
 # 26. Performance
@@ -1128,7 +1143,7 @@ Dopo aver validato il flusso principale:
 - gestione prestiti;
 - notifiche;
 - wishlist;
-- ricerca di fumetti mancanti;
+- ricerca di fumetti mancanti — specificata in §37 come ricerca di Offerte sul web;
 - integrazione con marketplace (acquisto/vendita tramite provider) — resta idea distinta, non specificata da §35; lo scambio fra utenti senza aspetti economici è specificato in §36;
 - valutazione economica — specificata in §35, non più una semplice idea di v2;
 - stima della condizione tramite AI.
@@ -1253,6 +1268,7 @@ Altri KPI:
 | Impostazioni | P1 |
 | Scansione batch | P2 |
 | Stima valore (§35) | P2 |
+| Offerte (§37) | P2 |
 | Valutazione condition tramite AI | P3 |
 | Scambio fumetti (§36) | P3 |
 | Marketplace (acquisto/vendita) | P3 |
@@ -1515,3 +1531,291 @@ UserBlock / UserReport
 - feedback/reputazione fra utenti dopo uno scambio concluso — possibile evoluzione successiva;
 - aste e offerte a tempo;
 - ricerca per distanza geografica precisa (geolocalizzazione).
+
+
+---
+
+# 37. Offerte
+
+L'app cerca sul web le **Offerte** per un fumetto (annunci di vendita attivi su siti esterni) e permette di salvarle fra le **Offerte preferite**. Il caso principale è un Numero mancante di una Serie (§11), ma si può cercare anche per un'Edizione in catalogo o per un fumetto scritto a mano.
+
+L'app mostra l'Offerta e apre il sito: **l'acquisto avviene sempre fuori**. È una funzione distinta dal Valore stimato (§35, una stima e non qualcosa che si può comprare), dallo Scambio fumetti (§36, fra utenti dell'app) e dalla wishlist (§29, il desiderio di un fumetto a prescindere da un annuncio). I termini Offerta, Fonte di Offerte e Offerta preferita sono definiti in `CONTEXT.md`.
+
+Principi:
+
+- funziona senza account, in Modalità locale (§17.4) e nella build con `CLOUD_ENABLED=false`;
+- è identica con AI abilitata accesa o spenta (§12), salvo l'ingresso dall'Assistente (§37.2);
+- non costa nulla all'utente e non richiede configurazione;
+- dà priorità a Italia e UE, con prezzi in EUR.
+
+Deciso su [Mappa — Ricerca di Offerte sul web e Offerte preferite](https://github.com/saviogiordano/MyComicBrain/issues/248).
+
+## 37.1 Fonti
+
+Le Fonti di Offerte stanno dietro un'interfaccia comune: se una non risponde, l'altra funziona comunque. Motivazioni e alternative scartate in [ADR-0009](adr/0009-fonti-di-offerte-e-chiave-ebay-in-edge-function.md).
+
+| Fonte | Accesso | Note |
+|---|---|---|
+| eBay (Browse API, `EBAY_IT`) | Supabase Edge Function, che custodisce la chiave dell'app | solo categoria fumetti (`category_ids=63`); aste pure escluse |
+| Shopify Global Catalog | chiamata diretta dall'app, senza chiave | richiede un file di profilo pubblicato a un nostro indirizzo HTTPS |
+
+In Impostazioni non c'è alcuna configurazione delle fonti, solo la riga sulle condizioni (§37.8).
+
+**Edge Function eBay:**
+
+- accetta richieste senza account, per due sole operazioni: "cerca" e "ricontrolla annuncio";
+- restituisce solo i campi che l'app mostra;
+- applica un limite per indirizzo IP e un tetto giornaliero sotto le 5.000 chiamate che eBay concede all'applicazione, condivise fra tutti gli utenti;
+- oltre 4.000 chiamate nel giorno smette di ricontrollare le Offerte preferite e tiene il resto per le ricerche (soglia stimata, da ritoccare con l'uso);
+- restituisce errori distinguibili: quota giornaliera esaurita (con l'ora di ripristino indicata da eBay), limite per IP, errore di eBay, eBay spento temporaneamente, fonte chiusa (§37.8);
+- ha un interruttore lato server per spegnere eBay.
+
+**Siti senza API** (es. Vinted, Subito): pulsanti "Cerca anche su" che aprono il sito con la ricerca già scritta. L'app non ne legge gli annunci, che quindi non sono Offerte e non si possono salvare.
+
+## 37.2 Punti d'ingresso
+
+| Da dove | Come |
+|---|---|
+| Numero mancante di una Serie (§11) | il tocco sul numero, nella griglia o nella vista a copertine, apre un foglio con il numero, "Non è nella tua collezione" e "Cerca Offerte" |
+| Scheda (§8.4) | comando "Cerca Offerte" nella barra in alto |
+| A mano | voce Cerca, divisa in "Assistente" e "Offerte": titolo, numero facoltativo, lingua ("Qualsiasi" all'inizio) |
+| Assistente (§10) | pulsante in chat che apre la ricerca già compilata |
+
+Il foglio di conferma evita che un tocco sbagliato consumi la quota eBay condivisa. Una Serie senza numero totale non ha Numeri mancanti: si usa la ricerca a mano.
+
+**Assistente.** Prepara la ricerca ma non legge i risultati, quindi continua a consultare solo la collezione:
+
+- il pulsante compare solo se l'utente chiede di trovare, cercare o comprare un fumetto, non quando chiede quali numeri gli mancano;
+- un pulsante per numero, al massimo 5, in ordine di numero; oltre, l'Assistente dice quanti ne restano e aggiunge "Apri la Serie". Non esiste un "cerca tutti";
+- vale anche per fumetti già posseduti o fuori dalla collezione: basta il titolo. Se corrisponde una sola Serie o Edizione si usano i suoi dati, lingua compresa; se nessuna, le parole dell'utente e la lingua "Qualsiasi", salvo che l'abbia indicata; se più d'una, l'Assistente chiede quale. Non inventa mai titolo o numero;
+- il tocco avvia subito la ricerca, senza foglio di conferma;
+- nella Conversazione restano solo titolo, numero, lingua ed eventuale collegamento a Edizione o Serie. Toccare il pulsante in seguito avvia una ricerca nuova; se il collegamento non esiste più, si usano titolo e numero;
+- alla domanda su quali Offerte siano salvate, indica l'elenco delle Offerte preferite (§37.7) senza leggerlo.
+
+Serve un tool aggiuntivo rispetto ai cinque di [ADR-0002](adr/0002-tool-calling-a-bassa-granularita.md): prepara il pulsante, non esegue la ricerca.
+
+## 37.3 Che cosa si cerca
+
+| Partenza | Testo | Lingua |
+|---|---|---|
+| Edizione con Serie | Serie + numero | quella dell'Edizione |
+| Edizione senza Serie | titolo, più il numero se c'è | quella dell'Edizione |
+| Numero mancante | Serie + numero | la più frequente fra le Edizioni della Serie |
+| A mano | titolo, più il numero se c'è | quella scelta, "Qualsiasi" all'inizio |
+
+- Con lingua ignota o "Qualsiasi" non si filtra per lingua.
+- Su Shopify si aggiunge al testo "fumetto italiano" o "comic", secondo la lingua. Editore e anno non entrano nel testo.
+- Per un'Edizione senza numero con ISBN (978/979), su eBay si cerca anche per codice, con una seconda chiamata. Non vale per i codici degli albi da edicola.
+- Per il resto si fa una chiamata per fonte: 50 risultati su eBay e altrettanti su Shopify, se ammessi, senza "carica altri". La schermata dice che "la migliore" vale fra gli annunci letti.
+- "Modifica ricerca" corregge titolo, numero e lingua solo per quella ricerca, senza toccare Edizione o Serie.
+
+## 37.4 Corrispondenza
+
+Ogni annuncio riceve un esito, ricavato quasi solo dal suo titolo. Le regole a volte sbaglieranno: nel dubbio l'annuncio è "Da verificare".
+
+| Esito | Dove si vede | Può essere "la migliore" | Si può salvare |
+|---|---|---|---|
+| Corrispondente | in classifica | sì | sì |
+| Da verificare | sotto la classifica, con il motivo | no | sì, l'avviso resta |
+| Scartato | dietro "Mostra N annunci scartati" | no | no, si apre solo sul sito |
+
+| Aspetto | Corrispondente | Da verificare | Scartato |
+|---|---|---|---|
+| Titolo | tutte le parole significative | parole in più che fanno pensare a una serie affine ("Dragon Ball Super") | parole mancanti |
+| Numero | esatto, in ogni forma comune (700, n.700, N°700, #700, nr 700) | più numeri plausibili ("Zenith 451 (Zagor 400)") | assente o diverso |
+| Fumetto senza numero | tutte le parole del titolo | l'annuncio riporta un numero di volume | parole mancanti |
+| Lingua, se nota | uguale, oppure non dichiarata (con nota) | – | ne dichiara un'altra |
+| Tipo di stampa | originale; variant, con etichetta | ristampa, facsimile, replica | – |
+| Lotti e "scegli il numero" | – | il numero è citato o compreso nell'intervallo | il numero non c'è |
+| Articolo | albo | cofanetto, incompleto, senza copertina | carte, puzzle, poster, buste, solo copertina |
+
+- Prezzi in lire ("L.700"), sconti ("50%"), anni, annate ("Anno IX") e "Vol. 1" della serie non contano come numero. "699.1" non equivale a "699".
+- Partendo da un'Edizione che è una ristampa o una variant, sono Corrispondenti gli annunci dello stesso tipo; gli altri sono Da verificare.
+- Per i lotti si scrive "prezzo dell'annuncio, non del singolo albo", senza dividerlo per il numero di albi.
+- L'elenco di parole che escludono un articolo è breve e sta in un solo punto del codice. Una parola presente nel titolo cercato non esclude.
+
+## 37.5 Ordine e risultati
+
+**La migliore** è l'Offerta corrispondente con il prezzo totale più basso, spedizione inclusa, **all'interno di ciascuna fonte**. La licenza eBay vieta di combinare i suoi contenuti con altri: niente classifica unica né riepilogo comune.
+
+1. Le Offerte di ogni fonte sono ordinate per prezzo totale. La condizione si mostra ma non pesa sull'ordine.
+2. **Spedizione ignota:** dopo tutte quelle con totale noto, per prezzo, con "+ spedizione da verificare". Su Shopify il ritiro in negozio a 0 € conta come spedizione ignota. Se nessuna ha un totale noto, non si indica una migliore.
+3. **Valuta diversa da EUR:** si ordina sul valore convertito e si mostra anche l'originale ("circa 12 € (13 USD)"). Senza cambio disponibile l'Offerta va in fondo, con il prezzo originale.
+4. **Fuori UE (eBay):** l'Offerta resta in classifica con "Da fuori UE: possibili dazi e IVA", ma la migliore è la più economica fra quelle UE, se ce n'è una.
+5. **Shopify non indica il paese:** un solo avviso per riquadro, "Paese del venditore non indicato: possibili dazi e IVA".
+6. Un'asta con "Compralo subito" si considera a quel prezzo.
+
+**Filtri**, spenti all'inizio e applicati ai risultati già scaricati: solo venditori UE (nasconde anche quelli di paese ignoto, quindi tutto Shopify, e lo dice), solo spedizione nota, nuovo/usato. Con un filtro attivo la migliore si ricalcola fra le Offerte visibili; se i filtri nascondono tutto, il riquadro dice quante sono nascoste.
+
+**Schermata:**
+
+- in alto fumetto cercato, lingua, "Modifica ricerca", "Aggiorna" e i filtri;
+- un riquadro separato per fonte, eBay e poi Shopify. Chiuso, mostra solo la migliore: immagine, totale in evidenza, prezzo + spedizione, titolo, venditore, paese se noto, condizione, avvisi, e i pulsanti "Salva" e "Apri su eBay" / "Apri su Shopify";
+- "Vedi altre N, M da verificare" apre nel riquadro le altre Offerte, poi il gruppo "Da verificare", poi "Mostra N annunci scartati". Senza altre Offerte, il comando degli scartati è subito visibile;
+- nelle altre righe il tocco apre il sito e il cuore salva. Non esiste una schermata di dettaglio;
+- il sito si apre nella sua app, se installata, altrimenti nel browser;
+- in fondo "Cerca anche su", in primo piano quando non c'è nessuna Offerta da mostrare.
+
+Riferimento visivo: [prototipo](https://github.com/saviogiordano/MyComicBrain/blob/prototype/offerte-253/prototype/offerte-253/offerte.html), da aprire con `?ingressi=B&risultati=C`.
+
+## 37.6 Stati ed errori
+
+Ogni fonte compare appena risponde, senza aspettare l'altra. L'attesa massima è di 15 secondi per fonte.
+
+| Stato | Quando | Riprova |
+|---|---|---|
+| Connessione assente | nessuna rete | quando si è di nuovo online |
+| Fonte non disponibile ora | Edge Function irraggiungibile, timeout, errore della fonte, limite per IP | pulsante "Riprova" |
+| Limite giornaliero raggiunto | quota eBay esaurita | nessun pulsante: "eBay torna disponibile alle 9:00", con l'ora data da eBay nel fuso dell'utente |
+
+La causa tecnica precisa resta nei log, senza il testo cercato (§37.8).
+
+- **Una fonte fallisce:** avviso non bloccante nel suo riquadro ("eBay non ha risposto: potrebbero esserci altre Offerte").
+- **Falliscono tutte:** un solo messaggio, "Non riesco a cercare Offerte in questo momento".
+- **Nessuna Offerta trovata:** si dice solo se tutte le fonti hanno risposto; altrimenti "Nessuna Offerta su Shopify, eBay non ha risposto".
+- **Annunci trovati, nessuno corrispondente né da verificare:** "Nessuna Offerta corrisponde a Tex 700", con "Mostra 8 annunci scartati".
+- **"Riprova"** richiama solo le fonti fallite, tranne quelle con quota esaurita, e lascia intatti gli altri risultati.
+- **Unico ritentativo automatico**, in deroga a §25 e §35.4: se la fonte chiede un'attesa di pochi secondi, l'app la rispetta e ritenta una volta, mostrando ancora il caricamento.
+- **"Modifica ricerca"** compare solo se almeno una fonte ha risposto.
+- **Senza rete** "Cerca Offerte" resta attivo e l'avviso compare nei risultati; "Cerca anche su" è nascosto. Al ritorno della rete la ricerca non riparte da sola.
+- **Riuso:** la stessa ricerca ripetuta entro 10 minuti riusa i risultati, tenuti solo in memoria, anche senza rete. "Aggiorna" la rifà. Gli errori non si conservano.
+
+## 37.7 Offerte preferite
+
+Un'Offerta preferita conserva **il riferimento all'annuncio, non il suo contenuto**, per rispettare i termini delle fonti: vedi [ADR-0010](adr/0010-offerta-preferita-solo-riferimento.md).
+
+| Conservati | Riletti all'apertura, solo in memoria |
+|---|---|
+| fumetto cercato (Serie o titolo, numero, lingua), collegamento facoltativo a Edizione o Serie, fonte, ID e link dell'annuncio, data di salvataggio, motivo "Da verificare", eventuale "Scaduta" con la sua data | titolo, foto, prezzo, spedizione, venditore, condizione, disponibilità |
+
+Non esistono quindi variazione di prezzo dal salvataggio, ordine per prezzo o note dell'utente. Non c'è un limite al numero di preferite.
+
+**Salvataggio e legame con il fumetto**
+
+- Una sola preferita per annuncio in ogni Collezione: il cuore è già pieno in qualunque ricerca, e toccarlo di nuovo la toglie. Un lotto resta legato al primo fumetto con cui è stato salvato.
+- Se l'Edizione o la Serie viene eliminata, la preferita resta e perde solo il collegamento. Finché il collegamento esiste, si mostra il nome attuale della Serie.
+
+**Ricontrollo**
+
+| Esito | Quando | Comportamento |
+|---|---|---|
+| Disponibile | annuncio attivo | dati attuali |
+| Esaurita | l'annuncio esiste ma la quantità è zero, senza una data di fine passata | può tornare disponibile |
+| Scaduta | eBay: `itemEndDate` passata, oppure errore 404/11001. Shopify: `not_found` con `filters.available: false` | resta finché l'utente non la elimina |
+| Non verificabile ora | assenza di rete, errore, quota | temporaneo, non cambia l'ultimo esito noto |
+
+- Si ricontrollano da sole le preferite visibili, le altre scorrendo. L'esito vale 10 minuti in memoria. Niente in background né all'avvio.
+- Su eBay "Scaduta" è definitiva e non si ricontrolla più; su Shopify si continua a ricontrollare.
+- Una Scaduta non si trasforma in una ricerca di altre Offerte.
+
+**Elenco.** Si apre dalla voce Cerca, sezione "Offerte", con una riga che dice quante preferite sono salvate e quante scadute, senza ricontrollarle.
+
+- Un blocco per Serie (o titolo cercato), in ordine alfabetico; dentro, un riquadro separato per fonte e una riga per annuncio, in ordine di numero. Le preferite senza numero stanno in testa al blocco.
+- Ogni riga mostra in evidenza il numero cercato, con la lingua se indicata; poi titolo dell'annuncio, venditore, paese se noto, condizione, totale con spedizione e avvisi. L'avviso sul paese di Shopify compare una volta, in cima all'elenco.
+- Il tocco apre il sito. Il menu "⋯" contiene "Apri su eBay" / "Apri su Shopify" ed "Elimina dalle preferite", senza conferma ma con "Annulla" per qualche secondo. "Aggiorna" è nella barra in alto.
+
+| Stato | Come appare |
+|---|---|
+| Ricontrollo in corso | numero cercato visibile, segnaposto al posto di annuncio e prezzo |
+| Esaurita | dati attuali, prezzo attenuato, etichetta "Esaurita" |
+| Scaduta | al suo posto, attenuata, con i soli dati conservati e la data in cui è stata vista finita; il tocco non apre nulla |
+| Non verificabile ora | dati conservati e trattino al posto del prezzo; l'annuncio si apre lo stesso |
+| eBay non risponde o quota esaurita | un solo avviso in cima; "Riprova" nel primo caso, l'ora di ripristino nel secondo |
+| Senza rete | un solo avviso in cima, soli dati conservati, niente "Aggiorna" |
+| Nessuna preferita | spiegazione breve e pulsante "Cerca Offerte" |
+
+Riferimento visivo: [prototipo](https://github.com/saviogiordano/MyComicBrain/blob/prototype/offerte-255/prototype/offerte-255/preferite.html), da aprire con `?posizione=A&elenco=B`.
+
+**Quando il fumetto entra in collezione** la preferita resta, con l'etichetta **"Ora in collezione"**. L'app non sa se è stato comprato proprio da quell'annuncio, quindi non elimina e non propone nulla, nemmeno di registrare la Copia.
+
+- L'etichetta compare se esiste una Copia posseduta (`prestata` compresa) di quel fumetto creata dopo il salvataggio, da qualunque via sia entrata. Sparisce se la Copia viene venduta, persa o eliminata.
+- Si calcola all'apertura dell'elenco con i soli dati nostri, quindi anche senza rete, e può stare accanto a "Esaurita" o "Scaduta".
+- Limite noto: l'importazione da file (§16) mantiene la data "Aggiunto il" del file. Se precede il salvataggio, l'etichetta non compare.
+
+| Preferita | Conta come lo stesso fumetto |
+|---|---|
+| collegata a un'Edizione | solo quell'Edizione; variant e ristampe no |
+| da Numero mancante o ricerca a mano, o con Edizione eliminata | stessa Serie (o titolo) e stesso numero, più la lingua se era indicata; variant e ristampe sì |
+| senza numero | l'intero titolo uguale, più la lingua se era indicata |
+
+Nei casi dubbi, nessuna etichetta.
+
+**Ruoli (§17.2).** Tutti possono cercare Offerte e aprire il sito. Proprietario ed Editor salvano ed eliminano tutte le preferite della Collezione, anche quelle altrui. Il Visualizzatore vede l'elenco, ma non salva né elimina; una Scaduta che scopre non viene registrata.
+
+**Dati fra dispositivi.** Le preferite appartengono alla Collezione e si sincronizzano (§18, [ADR-0008](adr/0008-replica-locale-e-sincronizzazione.md)), limitatamente ai dati conservati; lo stesso annuncio salvato offline da due dispositivi ne lascia una sola. Si importano dalla Modalità locale (§17.4) senza doppioni. Sono escluse da importazione ed esportazione su file (§16), che ha una riga per Copia.
+
+## 37.8 Condizioni, privacy e obblighi verso le fonti
+
+**Condizioni d'uso**
+
+- Si accettano alla **prima ricerca di Offerte**, con o senza account: un foglio con due righe di sintesi, il link al testo completo e "Accetta e cerca". Vale da ogni ingresso, Assistente compreso; non si accettano in chat.
+- L'accettazione (data e versione) si registra solo sul dispositivo e non si sincronizza. Si richiede di nuovo solo se cambia la sostanza.
+- Chi rifiuta non può cercare Offerte su nessuna fonte; "Cerca anche su" e il resto dell'app funzionano. Il foglio ricompare al tentativo successivo.
+- La riga "Condizioni delle Offerte" in Impostazioni permette di rileggerle e revocarle. La revoca non elimina le preferite.
+- Senza accettazione su quel dispositivo, le preferite mostrano solo i dati conservati, senza ricontrollo, con l'invito ad accettare. Vale anche per il Visualizzatore.
+- Il testo vincola l'utente ai termini eBay, indica eBay come terzo beneficiario, è revocabile in ogni momento e dice che l'app non è affiliata né approvata da eBay o Shopify.
+
+**Privacy (§20)**
+
+- Dell'indirizzo IP si conserva solo un'impronta, calcolata con una chiave che cambia ogni giorno e cancellata entro 24 ore.
+- La Edge Function non salva il testo cercato né lo scrive nei log; viaggia nel corpo della richiesta, non nell'indirizzo. Il fumetto cercato si conserva solo se l'utente salva un'Offerta preferita (§37.7) o nella Conversazione con l'Assistente (§37.2).
+- L'informativa cita anche i log tecnici di Supabase e il fatto che Shopify riceve direttamente IP e testo cercato.
+- Nessun annuncio viene inviato a un Provider AI.
+
+**Obblighi verso le fonti**
+
+- **Attribuzione:** solo i nomi "eBay" e "Shopify" come testo, senza loghi; venditore sempre visibile; link intatti, parametri di Shopify compresi.
+- **Notifiche di cancellazione account eBay:** l'endpoint esiste fin dall'inizio, risponde alla verifica iniziale e conferma le notifiche. Non c'è nulla da cancellare, e nome utente e ID ricevuti non vanno nei log. Vi si rinuncia solo con una conferma scritta dell'esenzione.
+- **Fine del contratto eBay:** le preferite eBay si eliminano da Supabase entro 10 giorni e dai dispositivi alla prima risposta "fonte chiusa", avvisando l'utente. Un dispositivo che non apre l'app le conserva fino all'apertura successiva. eBay spento temporaneamente non elimina nulla.
+
+## 37.9 Modello dati indicativo
+
+Nomi da confermare in implementazione.
+
+```text
+FavoriteOffer
+  id
+  collection_id
+  source                 -- ebay | shopify
+  listing_id             -- unico per collection_id + source
+  listing_url
+  searched_title         -- Serie o titolo cercato
+  searched_number        -- facoltativo
+  searched_language      -- facoltativo
+  comic_id               -- facoltativo, si azzera se l'Edizione è eliminata
+  series_id              -- facoltativo, si azzera se la Serie è eliminata
+  to_verify_reason       -- facoltativo
+  expired_at             -- facoltativo
+  created_at
+```
+
+Titolo, prezzo, foto, venditore, spedizione e condizione dell'annuncio non hanno un campo: non si conservano mai.
+
+## 37.10 Da verificare e da fare
+
+**In implementazione**
+
+- quanti risultati concede Shopify per chiamata (provato con 10) e il suo limite di frequenza: con 4 richieste in parallelo molte sono state respinte, una alla volta sono riuscite;
+- la precisione delle regole di §37.4 su titoli reali;
+- i formati dei link di ricerca verso i siti senza API;
+- `ExchangeRateClient` oggi converte solo da USD e, senza risposta, usa 0,92 senza segnalarlo: va esteso alle altre valute, e le Offerte non devono usare quel ripiego;
+- la risposta di eBay a quota esaurita e un prodotto Shopify davvero rimosso, mai osservati.
+
+**Prima del rilascio**
+
+- creare un'email dedicata e pubblicare su un unico sito statico HTTPS informativa, condizioni e profilo Shopify, con i link in Impostazioni;
+- scrivere le condizioni sul testo vigente della [licenza eBay](https://developer.ebay.com/join/api-license-agreement);
+- tenere attivo il progetto Supabase in produzione anche per la build senza cloud, con le chiavi eBay fra i segreti della Edge Function;
+- attivare l'endpoint delle notifiche e disattivare l'esenzione eBay usata per la prova;
+- verificare la durata dei log di Supabase, compilare le dichiarazioni degli store e aggiornare `docs/rilascio-store.md`.
+
+## Fuori scope
+
+- acquisto e pagamento dentro l'app;
+- ricerca web via AI come fonte: prezzi e spedizione non sono affidabili;
+- lettura dei risultati da parte dell'Assistente: richiede prima chiarimenti scritti da eBay e Shopify;
+- AbeBooks: richiede affiliazione e approvazione;
+- App Attest / Play Integrity: si aggiungono se la quota si esaurisce senza un uso che lo spieghi, o se eBay lo chiede;
+- controlli in background e notifiche di calo prezzo;
+- scraping dei siti;
+- pubblicazione di annunci delle proprie Copie su siti esterni.
