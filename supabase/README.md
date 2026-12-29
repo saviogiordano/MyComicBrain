@@ -4,7 +4,7 @@ Schema Postgres, policy RLS e bucket Storage dei profili autenticati (ADR-0004, 
 
 - `migrations/`: migrazioni versionate, applicate in ordine di timestamp. Non modificare una migrazione già applicata al remoto: aggiungine una nuova (`supabase migration new <nome>`).
 - `tests/database/`: test pgTAP delle policy. `helpers.psql` contiene gli helper condivisi (`\ir helpers.psql` in ogni file).
-- `functions/`: Edge Function (Deno). `elimina-account` cancella l'account dall'app (#172): file Storage, revoca del token Apple, poi `auth.admin.deleteUser`, che fa scattare il trigger di ADR-0004.
+- `functions/`: Edge Function (Deno). `elimina-account` cancella l'account dall'app (#172): file Storage, revoca del token Apple, poi `auth.admin.deleteUser`, che fa scattare il trigger di ADR-0004. `offerte-ebay` cerca e ricontrolla gli annunci eBay senza account, custodendo la chiave dell'app (ADR-0009).
 
 ## Locale
 
@@ -46,6 +46,7 @@ supabase db push
 docker run --rm -v "$PWD/supabase/functions:/f" -w /f/elimina-account denoland/deno:2.5.6 test
 supabase functions serve                     # in locale, sullo stack avviato
 supabase functions deploy elimina-account    # sul remoto (dopo `supabase link`)
+supabase functions deploy offerte-ebay       # richiede prima `supabase db push`
 ```
 
 `elimina-account` richiede i secret Apple per revocare il token Sign in with Apple. Il client è il bundle id, perché l'app manda il code del foglio Apple nativo; la chiave è la stessa `.p8` del provider Apple:
@@ -57,6 +58,23 @@ supabase secrets set \
   APPLE_CLIENT_ID=com.saviogiordano.mycomicbrain.mycomicbrain \
   APPLE_PRIVATE_KEY="$(cat ~/.mycomicbrain-secrets/apple-signin/AuthKey_DN59A5Z8HZ.p8)"
 ```
+
+`offerte-ebay` richiede le chiavi eBay di produzione, qui lette dal Portachiavi macOS, e l'interruttore:
+
+```sh
+supabase secrets set \
+  EBAY_CLIENT_ID="$(security find-generic-password -a ebay -s mcb-ebay-client-id -w)" \
+  EBAY_CLIENT_SECRET="$(security find-generic-password -a ebay -s mcb-ebay-client-secret -w)" \
+  EBAY_INTERRUTTORE=attivo
+```
+
+`EBAY_INTERRUTTORE` si cambia senza rifare il deploy:
+
+- `attivo`: risponde;
+- `spento`: eBay sospeso per un po', non si elimina nulla. Vale anche se il valore manca o è sbagliato;
+- `chiuso`: contratto eBay finito. **Le app elimineranno le Offerte preferite eBay**: non usarlo per una sospensione.
+
+I limiti (chiamate al giorno e per indirizzo IP) sono costanti di `public.ebay_prenota`. Il consumo si legge con `select * from private.ebay_consumi order by giorno desc`.
 
 ## Provider di login
 

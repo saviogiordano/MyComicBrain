@@ -419,3 +419,7 @@ enabled = true
 # quelle asimmetriche.
 [functions.elimina-account]
 verify_jwt = false
+
+# Risponde senza account (ADR-0009): si difende con i limiti della funzione.
+[functions.offerte-ebay]
+verify_jwt = false
