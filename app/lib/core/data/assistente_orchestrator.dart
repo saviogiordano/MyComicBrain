@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:mycomicbrain/core/data/assistente_client.dart';
 import 'package:mycomicbrain/core/data/comics_repository.dart';
+import 'package:mycomicbrain/core/data/offerte/ricerche_pronte.dart';
 import 'package:mycomicbrain/core/data/settings_repository.dart';
 import 'package:mycomicbrain/core/domain/ai_provider.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
@@ -12,7 +13,7 @@ import 'package:mycomicbrain/core/domain/ricerca_assistente.dart';
 /// [Implementare l'orchestratore LLM Testuale con tool-calling](https://github.com/saviogiordano/MyComicBrain/issues/132)):
 /// riceve il testo dell'utente, lo persiste come Messaggio, conduce lo
 /// scambio di tool-calling con [AssistenteClient] eseguendo le chiamate
-/// richieste contro `ComicsRepository` (i 5 tool di ADR-0002), e persiste
+/// richieste contro `ComicsRepository` (i tool di ADR-0002), e persiste
 /// la risposta finale — o, in caso di fallimento, il Messaggio di sistema
 /// con il copy deciso su §24/#124. Nessuna traccia del tool-calling stesso
 /// è persistita (deciso su #128): solo domanda e risposta finale.
@@ -79,12 +80,13 @@ class AssistenteOrchestrator {
     ];
 
     final edizioniCitate = <String>{};
+    final ricerchePronte = RicerchePronte(_repository);
     final String risposta;
     try {
       risposta = await _client.chiedi(
         storico: storico,
         eseguiTool: (nome, argomenti) =>
-            _eseguiTool(nome, argomenti, edizioniCitate),
+            _eseguiTool(nome, argomenti, edizioniCitate, ricerchePronte),
       );
     } on AssistenteException catch (e) {
       debugPrint('[Assistente] ${e.sottotipo.name}: ${e.dettaglio}');
@@ -102,6 +104,7 @@ class AssistenteOrchestrator {
       ruolo: RuoloMessaggio.assistente,
       testo: risposta,
       edizioneIds: edizioniCitate.toList(),
+      offerte: ricerchePronte.pulsanti,
     );
   }
 
@@ -117,6 +120,7 @@ class AssistenteOrchestrator {
     String nome,
     Map<String, Object?> argomenti,
     Set<String> edizioniCitate,
+    RicerchePronte ricerchePronte,
   ) async {
     switch (nome) {
       case 'cercaEdizioni':
@@ -209,6 +213,9 @@ class AssistenteOrchestrator {
               },
           ],
         };
+
+      case 'preparaRicercaOfferte':
+        return ricerchePronte.prepara(argomenti);
 
       default:
         return {'errore': 'Tool sconosciuto: $nome'};

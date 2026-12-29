@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mycomicbrain/core/data/archivio_conversazione.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// La Conversazione di un Profilo autenticato, nelle tabelle Supabase
@@ -44,6 +45,7 @@ class ArchivioConversazioneSupabase implements ArchivioConversazione {
     required String testo,
     SottotipoSistema? sottotipoSistema,
     List<String> edizioneIds = const [],
+    PulsantiOfferte? offerte,
     DateTime? createdAt,
   }) async {
     final riga = await _client
@@ -54,6 +56,7 @@ class ArchivioConversazioneSupabase implements ArchivioConversazione {
           'sottotipo_sistema': sottotipoSistema?.name,
           'testo': testo,
           'edizione_ids': edizioneIds.isEmpty ? null : edizioneIds,
+          'offerte': ?offerte?.toJson(),
           'created_at': (createdAt ?? DateTime.now()).toUtc().toIso8601String(),
         })
         .select('id')
@@ -118,6 +121,10 @@ class ArchivioConversazioneSupabase implements ArchivioConversazione {
         for (final id in riga['edizione_ids'] as List? ?? const [])
           id as String,
       ],
+      offerte: switch (riga['offerte']) {
+        final Map<String, dynamic> json => PulsantiOfferte.fromJson(json),
+        _ => null,
+      },
     );
   }
 

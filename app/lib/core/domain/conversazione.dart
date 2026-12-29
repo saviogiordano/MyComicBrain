@@ -1,4 +1,5 @@
 import 'package:mycomicbrain/core/domain/edizione_collezione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 
 /// Ruolo di un Messaggio nella Conversazione dell'Assistente (§10/§24,
 /// deciso su #124/#128): domanda dell'utente, risposta dell'Assistente, o
@@ -25,6 +26,7 @@ class Messaggio {
     required this.createdAt,
     this.sottotipoSistema,
     this.edizioni = const [],
+    this.offerte,
   });
 
   final int id;
@@ -33,4 +35,7 @@ class Messaggio {
   final String testo;
   final DateTime createdAt;
   final List<EdizioneCollezioneIndice> edizioni;
+
+  /// I pulsanti "Cerca Offerte" (§37.2), solo per un Messaggio assistente.
+  final PulsantiOfferte? offerte;
 }

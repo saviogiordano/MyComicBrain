@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mycomicbrain/core/data/comics_repository.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
 
 import 'contratto/adapter_sotto_contratto.dart';
@@ -148,6 +150,27 @@ void contrattoConversazione(CreaAdapter crea) {
       expect(await repo.watchMessaggi(nuova).first, isEmpty);
     },
   );
+
+  test('i pulsanti "Cerca Offerte" si conservano con il Messaggio', () async {
+    final conversazioneId = await repo.getOrCreaConversazione();
+    const ricerca = RicercaPronta(
+      titolo: 'Tex',
+      numero: '1',
+      lingua: LinguaFumetto.italiano,
+      serieId: 's1',
+    );
+    await repo.aggiungiMessaggio(
+      conversazioneId: conversazioneId,
+      ruolo: RuoloMessaggio.assistente,
+      testo: 'Ecco.',
+      offerte: const PulsantiOfferte([ricerca], altriInSerieId: 's1'),
+    );
+
+    final messaggio =
+        (await repo.watchMessaggi(conversazioneId).first).single;
+    expect(messaggio.offerte!.ricerche, [ricerca]);
+    expect(messaggio.offerte!.altriInSerieId, 's1');
+  });
 
   test('watchMessaggi riemette dopo un nuovo Messaggio', () async {
     final conversazioneId = await repo.getOrCreaConversazione();

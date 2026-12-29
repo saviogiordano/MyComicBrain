@@ -17,6 +17,7 @@ import 'package:mycomicbrain/core/domain/esportazione.dart';
 import 'package:mycomicbrain/core/domain/formato.dart';
 import 'package:mycomicbrain/core/domain/genere.dart';
 import 'package:mycomicbrain/core/domain/identificazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:mycomicbrain/core/domain/ricerca_assistente.dart';
 import 'package:mycomicbrain/core/domain/serie_dettaglio.dart';
 import 'package:mycomicbrain/core/domain/serie_lista.dart';
@@ -788,13 +789,15 @@ abstract interface class ComicsRepository {
   /// [edizioneIds] valorizzato solo per un Messaggio assistente con un
   /// risultato strutturato (variante A, #125) — riferimento vivo, risolto a
   /// runtime da [watchMessaggi], mai denormalizzato. [sottotipoSistema] solo
-  /// per `ruolo = sistema`.
+  /// per `ruolo = sistema`. [offerte] sono i pulsanti "Cerca Offerte" di una
+  /// risposta dell'Assistente (§37.2).
   Future<int> aggiungiMessaggio({
     required int conversazioneId,
     required RuoloMessaggio ruolo,
     required String testo,
     SottotipoSistema? sottotipoSistema,
     List<String> edizioneIds = const [],
+    PulsantiOfferte? offerte,
     DateTime? createdAt,
   });
 

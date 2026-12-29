@@ -14,6 +14,7 @@ import 'package:mycomicbrain/core/domain/genere.dart';
 import 'package:mycomicbrain/core/domain/identificazione.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:mycomicbrain/core/domain/valore_stimato.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -31,6 +32,19 @@ class StringListConverter extends TypeConverter<List<String>, String> {
 
   @override
   String toSql(List<String> value) => jsonEncode(value);
+}
+
+/// I pulsanti "Cerca Offerte" di un Messaggio (§37.2), in JSON come su
+/// Supabase.
+class PulsantiOfferteConverter extends TypeConverter<PulsantiOfferte, String> {
+  const PulsantiOfferteConverter();
+
+  @override
+  PulsantiOfferte fromSql(String fromDb) =>
+      PulsantiOfferte.fromJson(jsonDecode(fromDb) as Map<String, dynamic>);
+
+  @override
+  String toSql(PulsantiOfferte value) => jsonEncode(value.toJson());
 }
 
 /// `Opera`: la storia/testata a prescindere da come è stata pubblicata.
@@ -539,6 +553,8 @@ class MessaggioTable extends Table {
   TextColumn get testo => text()();
   TextColumn get edizioneIds =>
       text().nullable().map(const StringListConverter())();
+  TextColumn get offerte =>
+      text().nullable().map(const PulsantiOfferteConverter())();
   DateTimeColumn get createdAt => dateTime()();
 }
 
@@ -752,7 +768,7 @@ class AppDatabase extends _$AppDatabase {
   final bool replica;
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -760,6 +776,9 @@ class AppDatabase extends _$AppDatabase {
       if (replica) await RegistroModifiche(this).installa();
     },
     onUpgrade: stepByStep(
+      from21To22: (m, schema) async {
+        await m.addColumn(schema.messaggio, schema.messaggio.offerte);
+      },
       from20To21: (m, schema) async {
         await m.createTable(schema.offertePreferite);
         // Il server non ha mai mandato le preferite a questa Replica: si

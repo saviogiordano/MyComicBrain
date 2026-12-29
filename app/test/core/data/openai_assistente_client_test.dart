@@ -65,6 +65,27 @@ String _rispostaFunctionCall({
 });
 
 void main() {
+  test('un campo facoltativo a valori fissi ammette null, o il modello '
+      'dovrebbe inventarne uno', () async {
+    final http = _FakeHttpClient([
+      (statusCode: 200, corpo: _rispostaTesto('Ok.')),
+    ]);
+    await OpenAiAssistenteClient(
+      settingsRepository: await _settingsConApiKey(),
+      httpClient: http,
+    ).chiedi(
+      storico: const [(ruolo: RuoloMessaggio.utente, testo: 'Ciao')],
+      eseguiTool: (_, _) async => const {},
+    );
+    final tool = (http.richiesteRicevute.single['tools'] as List)
+        .cast<Map<String, dynamic>>()
+        .singleWhere((t) => t['name'] == 'preparaRicercaOfferte');
+    final proprieta = (tool['parameters'] as Map)['properties'] as Map;
+    final lingua = proprieta['lingua'] as Map;
+    expect(lingua['type'], ['string', 'null']);
+    expect(lingua['enum'], containsAll(['italiano', null]));
+  });
+
   test(
     'una risposta senza function_call ritorna direttamente il testo',
     () async {
