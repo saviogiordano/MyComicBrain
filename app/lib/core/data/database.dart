@@ -762,6 +762,11 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: stepByStep(
       from20To21: (m, schema) async {
         await m.createTable(schema.offertePreferite);
+        // Il server non ha mai mandato le preferite a questa Replica: si
+        // rilegge tutto dall'inizio, eliminazioni comprese.
+        await m.database.customStatement(
+          "UPDATE stato_sincronizzazione SET cursore = '0'",
+        );
       },
       from19To20: (m, schema) async {
         await m.addColumn(

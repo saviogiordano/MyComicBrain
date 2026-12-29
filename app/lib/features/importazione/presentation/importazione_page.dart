@@ -113,7 +113,9 @@ class ImportazionePage extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Eliminare i dati locali?'),
         content: Text(
-          '${_iFumetti(riepilogo.fumetti)} e le scansioni su questo '
+          '${_iFumetti(riepilogo.fumetti)}'
+          '${riepilogo.offertePreferite > 0 ? ', le Offerte preferite' : ''}'
+          ' e le scansioni su questo '
           'dispositivo verranno eliminati definitivamente. '
           "L'operazione non si può annullare.",
         ),
@@ -144,11 +146,21 @@ String _iFumetti(int n) => n == 1 ? 'Il fumetto' : 'I $n fumetti';
 String _scansioni(int n) =>
     n == 1 ? '1 scansione da completare' : '$n scansioni da completare';
 
-/// "12 fumetti e 3 scansioni da completare", senza la parte che vale zero.
-String _cosaCe(RiepilogoModalitaLocale r) => [
-  if (r.fumetti > 0 || r.scansioniDaCompletare == 0) _fumetti(r.fumetti),
-  if (r.scansioniDaCompletare > 0) _scansioni(r.scansioniDaCompletare),
-].join(' e ');
+String _preferite(int n) =>
+    n == 1 ? '1 Offerta preferita' : '$n Offerte preferite';
+
+/// "12 fumetti, 3 scansioni da completare e 2 Offerte preferite", senza le
+/// parti che valgono zero.
+String _cosaCe(RiepilogoModalitaLocale r) {
+  final parti = [
+    if (r.fumetti > 0) _fumetti(r.fumetti),
+    if (r.scansioniDaCompletare > 0) _scansioni(r.scansioniDaCompletare),
+    if (r.offertePreferite > 0) _preferite(r.offertePreferite),
+  ];
+  if (parti.isEmpty) return _fumetti(0);
+  final ultima = parti.removeLast();
+  return parti.isEmpty ? ultima : '${parti.join(', ')} e $ultima';
+}
 
 class _Prompt extends StatelessWidget {
   const _Prompt({required this.riepilogo, required this.ripresa});

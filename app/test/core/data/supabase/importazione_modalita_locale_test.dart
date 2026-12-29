@@ -10,6 +10,7 @@ import 'package:mycomicbrain/core/data/supabase/uuid_v4.dart';
 import 'package:mycomicbrain/core/domain/analisi_copertina.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:path/path.dart' as p;
+import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Importazione della Modalità locale (ADR-0005, #173) contro lo stack
@@ -132,6 +133,24 @@ void main() {
             createdAt: adesso,
           ),
         );
+    for (final motivi in [
+      ['lotto'],
+      null,
+    ]) {
+      await db
+          .into(db.offertePreferiteTable)
+          .insert(
+            OffertePreferiteTableCompanion.insert(
+              fonte: FonteOfferte.shopify,
+              annuncioId: '$motivi',
+              link: 'https://negozio.example/1',
+              titoloCercato: 'Dylan Dog',
+              edizioneId: Value(edizione),
+              motiviDaVerificare: Value(motivi),
+              createdAt: adesso,
+            ),
+          );
+    }
   }
 
   // Ogni test apre più database drift in memoria: è voluto.
@@ -160,6 +179,7 @@ void main() {
 
       expect(riepilogo.fumetti, 2);
       expect(riepilogo.scansioniDaCompletare, 1);
+      expect(riepilogo.offertePreferite, 2);
       expect(riepilogo.fumettiNellAccount, 0);
     });
 
@@ -183,7 +203,7 @@ void main() {
       expect(esito.fumettiNellAccount, 2);
       final edizione = await c
           .from('edizioni')
-          .select('cover_image, collection_id, copie(scansione_id)')
+          .select('id, cover_image, collection_id, copie(scansione_id)')
           .single();
       final coverImage = edizione['cover_image'] as String;
       expect(coverImage, startsWith('${edizione['collection_id']}/'));
@@ -207,6 +227,18 @@ void main() {
         },
       ]);
 
+      final preferite = await c
+          .from('offerte_preferite')
+          .select('edizione_id, motivi_da_verificare')
+          .order('annuncio_id', ascending: true);
+      expect(preferite, [
+        {
+          'edizione_id': edizione['id'],
+          'motivi_da_verificare': ['lotto'],
+        },
+        {'edizione_id': edizione['id'], 'motivi_da_verificare': null},
+      ]);
+      expect(await db.offertePreferiteTable.count().getSingle(), 0);
       expect(await db.opere.count().getSingle(), 0);
       expect(await db.scansioni.count().getSingle(), 0);
       expect(Directory(p.join(base.path, 'copertine')).existsSync(), isFalse);

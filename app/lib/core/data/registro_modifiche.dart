@@ -45,6 +45,7 @@ class RegistroModifiche {
     'analisi_copertina',
     'identificazione',
     'candidati',
+    'offerte_preferite',
   };
 
   /// Crea l'orologio alla prima apertura e (ri)crea i trigger, così seguono

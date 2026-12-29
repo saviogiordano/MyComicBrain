@@ -36,6 +36,7 @@ const _colonneLista = {
     'cover_style_tags',
     'visual_element_tags',
   },
+  'offerte_preferite': {'motivi_da_verificare'},
 };
 
 /// Colonne drift che non vanno su Supabase: `scansioni.user_id` è un intero

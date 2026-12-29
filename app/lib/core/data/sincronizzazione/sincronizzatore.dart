@@ -232,12 +232,20 @@ class Sincronizzatore {
                 v.tipo != TipoVoceRegistro.eliminazione,
           );
           final titolo = (await _descrizione.titoli([riga]))[riga];
-          if (await _togli(riga) || scrittaQui) scartate[riga] = titolo;
+          final cera = await _togli(riga);
+          if ((cera || scrittaQui) && _daSegnalare(riga)) {
+            scartate[riga] = titolo;
+          }
         }
       });
       inviate += lotto.length - idRifiutate.length;
     }
   }
+
+  /// Un'Offerta preferita scartata non è lavoro perso: di solito lo stesso
+  /// annuncio è già stato salvato da un altro device, e il pull lo riporta.
+  static bool _daSegnalare(RigaReplicata riga) =>
+      riga.tabella != 'offerte_preferite';
 
   /// L'operazione di `applica_modifiche` per [voce]; null per una modifica
   /// che tocca solo colonne che non vanno sul server.
@@ -291,7 +299,10 @@ class Sincronizzatore {
           final titolo = modificataQui
               ? (await _descrizione.titoli([riga]))[riga]
               : null;
-          if (await _togli(riga) && modificataQui) scartate[riga] = titolo;
+          final cera = await _togli(riga);
+          if (cera && modificataQui && _daSegnalare(riga)) {
+            scartate[riga] = titolo;
+          }
           inSospeso.remove(riga);
           continue;
         }
@@ -422,11 +433,23 @@ class Sincronizzatore {
   }
 
   /// Toglie [riga] e, prima, i suoi figli nella Replica, come le chiavi
-  /// esterne di Supabase: a cascata, tranne il riferimento a una Serie, che
-  /// si stacca. Le chiavi esterne locali sono quelle di SQLite.
+  /// esterne di Supabase: a cascata, tranne i riferimenti a una Serie e
+  /// quelli di un'Offerta preferita, che si staccano. Le chiavi esterne locali sono quelle di SQLite.
   Future<void> _togliConFigli(RigaReplicata riga) async {
     for (final (tabella, colonna) in await _riferimentiA(riga.tabella)) {
-      if (riga.tabella == 'serie') {
+      if (riga.tabella == 'serie' || tabella == 'offerte_preferite') {
+        // Anche nelle voci in sospeso, o il server le rifiuterebbe ancora per
+        // un padre che non avrà mai. Quelle già rifiutate si ritentano.
+        await _db.customUpdate(
+          'UPDATE registro_modifiche SET '
+          "valori = json_set(valori, '\$.$colonna', NULL), "
+          'rifiutata_codice = NULL, rifiutata_messaggio = NULL, '
+          'rifiutata_versione = NULL '
+          "WHERE tabella = ? AND json_extract(valori, '\$.$colonna') = ?",
+          variables: [Variable(tabella), Variable(riga.id)],
+          updates: {_db.registroModificheTable},
+          updateKind: UpdateKind.update,
+        );
         await _db.customUpdate(
           'UPDATE "$tabella" SET "$colonna" = NULL WHERE "$colonna" = ?',
           variables: [Variable(riga.id)],
