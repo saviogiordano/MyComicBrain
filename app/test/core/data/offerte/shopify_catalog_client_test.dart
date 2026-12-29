@@ -174,4 +174,75 @@ void main() {
       ),
     );
   });
+
+  group('rileggi', () {
+    String risposta({
+      List<Object?> prodotti = const [],
+      List<Object?> messaggi = const [],
+    }) => jsonEncode({
+      'result': {
+        'structuredContent': {'products': prodotti, 'messages': messaggi},
+      },
+    });
+    Map<String, Object?> conDisponibilita(bool disponibile) {
+      final p = _prodotto();
+      final variante = (p['variants']! as List).first as Map<String, Object?>;
+      return {
+        ...p,
+        'variants': [
+          {
+            ...variante,
+            'availability': {'available': disponibile},
+            'inputs': [
+              {'id': 'chiesto', 'match': 'featured'},
+            ],
+          },
+        ],
+      };
+    }
+
+    test('chiede anche gli esauriti, a gruppi di 10', () async {
+      final chieste = <Map<String, dynamic>>[];
+      await ShopifyCatalogClient(
+        httpClient: MockClient((r) async {
+          final corpo = jsonDecode(r.body) as Map<String, dynamic>;
+          final parametri = corpo['params'] as Map<String, dynamic>;
+          expect(parametri['name'], 'lookup_catalog');
+          chieste.add(
+            (parametri['arguments'] as Map)['catalog'] as Map<String, dynamic>,
+          );
+          return http.Response(risposta(), 200);
+        }),
+      ).rileggi([for (var i = 0; i < 23; i++) '$i']);
+      expect(chieste.map((c) => (c['ids'] as List).length), [10, 10, 3]);
+      expect(chieste.first['filters'], {'available': false});
+    });
+
+    test('disponibile, esaurito, finito e senza risposta', () async {
+      Future<Map<String, AnnuncioRiletto>> leggi(bool disponibile) => _client(
+        risposta(
+          prodotti: [conDisponibilita(disponibile)],
+          messaggi: [
+            {'type': 'info', 'code': 'not_found', 'content': 'sparito'},
+          ],
+        ),
+      ).rileggi(['chiesto', 'sparito', 'taciuto']);
+
+      final riletti = await leggi(true);
+      expect((riletti['chiesto']! as AnnuncioTrovato).disponibile, isTrue);
+      expect(riletti['sparito'], isA<AnnuncioFinito>());
+      expect(riletti, isNot(contains('taciuto')));
+      expect(
+        ((await leggi(false))['chiesto']! as AnnuncioTrovato).disponibile,
+        isFalse,
+      );
+    });
+
+    test('un guasto non è un annuncio finito', () {
+      expect(
+        _client('', stato: 503).rileggi(['1']),
+        throwsA(isA<FonteOfferteException>()),
+      );
+    });
+  });
 }

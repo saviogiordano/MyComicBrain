@@ -17,6 +17,7 @@ import 'package:mycomicbrain/features/impostazioni/presentation/elimina_account_
 import 'package:mycomicbrain/features/impostazioni/presentation/impostazioni_page.dart';
 import 'package:mycomicbrain/features/login/presentation/accedi_page.dart';
 import 'package:mycomicbrain/features/login/presentation/benvenuto_page.dart';
+import 'package:mycomicbrain/features/offerte/presentation/offerte_preferite_page.dart';
 import 'package:mycomicbrain/features/offerte/presentation/risultati_offerte_page.dart';
 import 'package:mycomicbrain/features/ricerca/presentation/ricerca_page.dart';
 import 'package:mycomicbrain/features/scansione/presentation/revisione_page.dart';
@@ -275,6 +276,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/offerte',
         builder: (context, state) =>
             RisultatiOffertePage(iniziale: state.extra! as FumettoCercato),
+      ),
+      // Le Offerte preferite (§37.7), dalla sezione "Offerte" di Cerca.
+      GoRoute(
+        path: '/offerte-preferite',
+        builder: (context, state) => const OffertePreferitePage(),
       ),
       // Eliminazione dell'account (#172), da Impostazioni → Account.
       GoRoute(

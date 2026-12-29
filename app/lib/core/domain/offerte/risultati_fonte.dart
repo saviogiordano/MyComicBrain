@@ -4,7 +4,7 @@ import 'package:mycomicbrain/core/domain/offerte/tassi_cambio.dart';
 
 /// Un'Offerta con i suoi prezzi in euro, dove il cambio è noto.
 class Offerta {
-  Offerta._(this.valutato, TassiCambio? tassi)
+  Offerta(this.valutato, TassiCambio? tassi)
     : prezzoEur = _inEuro(
         valutato.annuncio.prezzo,
         valutato.annuncio.valuta,
@@ -98,7 +98,7 @@ class RisultatiFonte {
         scartati.add(valutato);
         continue;
       }
-      final offerta = Offerta._(valutato, tassi);
+      final offerta = Offerta(valutato, tassi);
       if (!filtri.ammette(offerta)) {
         nascoste++;
       } else if (valutato.corrispondenza.esito ==

@@ -18,6 +18,16 @@ const _profilo =
 /// viene ridotto a questo.
 const _massimoRisultati = 10;
 
+/// Quanti id accetta `lookup_catalog` in una chiamata da chi non è
+/// registrato: con uno in più risponde un errore. Registrati sono 50.
+const _massimoRiletti = 10;
+
+const _contesto = {
+  'address_country': 'IT',
+  'language': 'it',
+  'currency': 'EUR',
+};
+
 /// Shopify Global Catalog (§37.1), chiamato direttamente dall'app perché non
 /// richiede chiavi (ADR-0009).
 class ShopifyCatalogClient implements FonteOfferteClient {
@@ -33,11 +43,7 @@ class ShopifyCatalogClient implements FonteOfferteClient {
   Future<List<Annuncio>> cerca(FumettoCercato cercato) async {
     final risultato = await _chiama('search_catalog', {
       'query': cercato.testoShopify,
-      'context': {
-        'address_country': 'IT',
-        'language': 'it',
-        'currency': 'EUR',
-      },
+      'context': _contesto,
       'filters': {
         'ships_to': {'country': 'IT'},
       },
@@ -46,6 +52,51 @@ class ShopifyCatalogClient implements FonteOfferteClient {
     final prodotti = risultato['products'];
     if (prodotti is! List) throw _errore('risposta senza prodotti');
     return [for (final prodotto in prodotti) ?_annuncio(prodotto)];
+  }
+
+  @override
+  Future<Map<String, AnnuncioRiletto>> rileggi(List<String> ids) async {
+    final gruppi = await Future.wait([
+      for (var i = 0; i < ids.length; i += _massimoRiletti)
+        _rileggi(ids.skip(i).take(_massimoRiletti).toList()),
+    ]);
+    return {for (final gruppo in gruppi) ...gruppo};
+  }
+
+  Future<Map<String, AnnuncioRiletto>> _rileggi(List<String> ids) async {
+    final risultato = await _chiama('lookup_catalog', {
+      'ids': ids,
+      'context': _contesto,
+      // Senza, un annuncio esaurito risulterebbe finito.
+      'filters': {'available': false},
+    });
+    final prodotti = risultato['products'];
+    if (prodotti is! List) throw _errore('risposta senza prodotti');
+    final riletti = <String, AnnuncioRiletto>{};
+    for (final prodotto in prodotti) {
+      final annuncio = _annuncio(prodotto);
+      if (annuncio == null) continue;
+      final variante =
+          ((prodotto as Map)['variants'] as List).first as Map<String, dynamic>;
+      final trovato = AnnuncioTrovato(
+        annuncio,
+        disponibile: switch (variante['availability']) {
+          {'available': false} => false,
+          _ => true,
+        },
+      );
+      riletti[annuncio.id] = trovato;
+      // Shopify può rispondere con un altro id: qui dice quale era chiesto.
+      for (final chiesto in (variante['inputs'] as List<dynamic>?) ?? []) {
+        if (chiesto case {'id': final String id}) riletti[id] = trovato;
+      }
+    }
+    for (final messaggio in (risultato['messages'] as List<dynamic>?) ?? []) {
+      if (messaggio case {'code': 'not_found', 'content': final String id}) {
+        riletti[id] ??= const AnnuncioFinito();
+      }
+    }
+    return riletti;
   }
 
   Future<Map<String, dynamic>> _chiama(

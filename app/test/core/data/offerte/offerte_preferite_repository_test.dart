@@ -178,4 +178,49 @@ void main() {
     await catalogo.unisciSerieDuplicate();
     expect((await righe()).single.serieId, 'a');
   });
+
+  test('elenco per titolo attuale della Serie, fonte e numero; senza numero '
+      'in testa', () async {
+    final serie = await catalogo.aggiungiSerie(name: 'Zagor');
+    FumettoCercato zagor(String? n) =>
+        FumettoCercato(titolo: 'Vecchio nome', numero: n, serieId: serie);
+    await preferite.salva(zagor('10'), annuncio('a'));
+    await preferite.salva(zagor('9'), annuncio('b'));
+    await preferite.salva(zagor(null), annuncio('c'));
+    await preferite.salva(zagor('9'), annuncio('d', fonte: FonteOfferte.ebay));
+    await preferite.salva(tex, annuncio('e'));
+
+    final elenco = await preferite.watchElenco().first;
+    expect(
+      [for (final p in elenco) (p.titolo, p.dati.annuncioId)],
+      [
+        ('Tex', 'e'),
+        ('Zagor', 'd'),
+        ('Zagor', 'c'),
+        ('Zagor', 'b'),
+        ('Zagor', 'a'),
+      ],
+    );
+  });
+
+  test('conta le salvate e le scadute', () async {
+    expect(await preferite.watchConteggio().first, (salvate: 0, scadute: 0));
+    await preferite.salva(tex, annuncio('1'));
+    await preferite.salva(tex, annuncio('2'));
+    const chiave = (fonte: FonteOfferte.shopify, id: '1');
+    await preferite.impostaScaduta(chiave, DateTime(2026, 12, 29));
+    expect(await preferite.watchConteggio().first, (salvate: 2, scadute: 1));
+    await preferite.impostaScaduta(chiave, null);
+    expect(await preferite.watchConteggio().first, (salvate: 2, scadute: 0));
+  });
+
+  test('ripristina rimette gli stessi dati con un id nuovo', () async {
+    await preferite.salva(tex, annuncio('1'));
+    final prima = (await righe()).single;
+    await preferite.elimina((fonte: FonteOfferte.shopify, id: '1'));
+    await preferite.ripristina(prima);
+    final dopo = (await righe()).single;
+    expect(dopo.id, isNot(prima.id));
+    expect(dopo.copyWith(id: prima.id), prima);
+  });
 }

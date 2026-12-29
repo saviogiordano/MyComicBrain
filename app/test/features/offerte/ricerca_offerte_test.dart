@@ -34,6 +34,10 @@ class _FonteFinta implements FonteOfferteClient {
     cercati.add(cercato);
     return onCerca(cercato);
   }
+
+  @override
+  Future<Map<String, AnnuncioRiletto>> rileggi(List<String> ids) =>
+      throw UnimplementedError();
 }
 
 class _Tassi implements TassiCambioClient {
