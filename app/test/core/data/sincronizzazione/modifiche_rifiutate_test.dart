@@ -5,11 +5,15 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mycomicbrain/core/data/database.dart';
 import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
+import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/registro_modifiche.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/canale_sincronizzazione.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/conversione_righe.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/sincronizzatore.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
+import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:path/path.dart' as p;
 
 /// Le Modifiche rifiutate sul device (#225, #228), con un server finto.
@@ -284,6 +288,50 @@ void main() {
       db.edizioni,
     )..where((e) => e.id.equals(edizione))).getSingle();
     expect(riga.serieId, isNull);
+  });
+
+  test('Scarta di un’Edizione o di una Serie mai arrivata al server: le '
+      'Offerte preferite restano, staccate, e si ritentano così', () async {
+    final serie = await repo.aggiungiSerie(name: 'Tex');
+    final edizione = await repo.aggiungiEdizione(
+      operaId: await repo.aggiungiOpera(title: 'Tex'),
+      serieId: serie,
+    );
+    await OffertePreferiteRepository(db).salva(
+      FumettoCercato(titolo: 'Tex', edizioneId: edizione, serieId: serie),
+      AnnuncioValutato(
+        Annuncio(
+          fonte: FonteOfferte.shopify,
+          id: '1',
+          link: Uri.parse('https://negozio.example/1'),
+          titolo: 'Tex',
+          prezzo: 1,
+          valuta: 'EUR',
+        ),
+        const Corrispondenza(esito: EsitoCorrispondenza.corrispondente),
+      ),
+    );
+    // Senza il padre, il server rifiuta anche i figli.
+    canale.rifiuta = (op) => op['tabella'] == 'opere'
+        ? null
+        : (codice: '23503', messaggio: 'violates foreign key constraint');
+    await sync.sincronizza();
+    expect(await registro.watchRifiutate().first, hasLength(3));
+
+    await sync.scarta((tabella: 'edizioni', id: edizione));
+    await sync.scarta((tabella: 'serie', id: serie));
+    final p = await db.select(db.offertePreferiteTable).getSingle();
+    expect((p.edizioneId, p.serieId), (null, null));
+
+    canale
+      ..rifiuta = ((_) => null)
+      ..inviate.clear();
+    await sync.sincronizza();
+    expect(await registro.voci(), isEmpty);
+    final op = canale.inviate.single;
+    expect(op['tabella'], 'offerte_preferite');
+    expect(op['valori'], containsPair('edizione_id', null));
+    expect(op['valori'], containsPair('serie_id', null));
   });
 
   group('upload', () {

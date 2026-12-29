@@ -167,7 +167,12 @@ class CanaleSupabase implements CanaleSincronizzazione {
   }) async {
     final pagina = await _client.rpc<Map<String, dynamic>>(
       'cambiamenti_da',
-      params: {'cursore': cursore, 'limite': limite},
+      params: {
+        'cursore': cursore,
+        'limite': limite,
+        // Il server non manda tabelle che questa versione non ha.
+        'tabelle': RegistroModifiche.tabelleReplicate.toList(),
+      },
     );
     return (
       cambiamenti: [

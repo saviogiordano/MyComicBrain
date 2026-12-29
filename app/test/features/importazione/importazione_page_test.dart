@@ -136,6 +136,24 @@ void main() {
     );
   });
 
+  testWidgets('le Offerte preferite compaiono nel prompt', (tester) async {
+    importatore.riepilogoDaRestituire = const RiepilogoModalitaLocale(
+      fumetti: 12,
+      scansioniDaCompletare: 3,
+      offertePreferite: 2,
+      fumettiNellAccount: 0,
+    );
+    await mostra(tester);
+
+    expect(
+      find.text(
+        'Abbiamo trovato 12 fumetti, 3 scansioni da completare e 2 Offerte '
+        'preferite su questo dispositivo',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('importazione riuscita: "Fatto!" e solo da "Vai alla '
       'collezione" la Modalità locale si esaurisce', (tester) async {
     await mostra(tester);

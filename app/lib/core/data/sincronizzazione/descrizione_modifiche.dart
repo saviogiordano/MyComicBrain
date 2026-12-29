@@ -166,6 +166,7 @@ class DescrizioneModifiche {
     'analisi_copertina': ('Riconoscimento di una Scansione', false),
     'identificazione': ('Identificazione di una Scansione', true),
     'candidati': ('Candidato di una Scansione', false),
+    'offerte_preferite': ('Offerta preferita', true),
   };
 
   /// Il titolo di un fumetto: l'Opera e il numero, se c'è.
@@ -198,5 +199,8 @@ class DescrizioneModifiche {
     'valore_stimato':
         '$_titoloEdizione WHERE e.id = (SELECT c.edizione_id FROM '
         'valore_stimato v JOIN copie c ON c.id = v.copia_id WHERE v.id = ?)',
+    'offerte_preferite':
+        "SELECT titolo_cercato || coalesce(' ' || numero_cercato, '') "
+        'AS titolo FROM offerte_preferite WHERE id = ?',
   };
 }

@@ -15,6 +15,7 @@ class RiepilogoModalitaLocale {
     required this.fumetti,
     required this.scansioniDaCompletare,
     required this.fumettiNellAccount,
+    this.offertePreferite = 0,
   });
 
   /// Le Copie in drift.
@@ -22,6 +23,8 @@ class RiepilogoModalitaLocale {
 
   /// Le Scansioni non ancora risolte in una Copia.
   final int scansioniDaCompletare;
+
+  final int offertePreferite;
 
   final int fumettiNellAccount;
 }
@@ -70,9 +73,14 @@ const _bucketScansioni = 'scansioni';
 /// rimosse con drift: dopo l'importazione non le legge più nessuno.
 const _cartelleFileLocali = ['copertine', 'scansioni', 'scansioni_grezze'];
 
-/// Le colonne lista di `analisi_copertina`: in drift sono JSON in un testo,
+/// Le colonne lista di `analisi_copertina` e `offerte_preferite`: in drift sono JSON in un testo,
 /// in Postgres `text[]`.
-const _colonneLista = {'characters', 'cover_style_tags', 'visual_element_tags'};
+const _colonneLista = {
+  'characters',
+  'cover_style_tags',
+  'visual_element_tags',
+  'motivi_da_verificare',
+};
 
 /// Implementazione di ADR-0007: legge drift direttamente (non passa da
 /// `ComicsRepository`), carica prima le immagini su Storage con chiavi
@@ -100,6 +108,7 @@ class ImportazioneModalitaLocale implements ImportatoreModalitaLocale {
     return RiepilogoModalitaLocale(
       fumetti: fumetti,
       scansioniDaCompletare: scansioni.length,
+      offertePreferite: await _db.offertePreferiteTable.count().getSingle(),
       fumettiNellAccount: await _fumettiNellAccount(),
     );
   }
@@ -295,6 +304,9 @@ class ImportazioneModalitaLocale implements ImportatoreModalitaLocale {
           _db.candidatiTable,
         )..where((c) => c.identificazioneId.isIn(idIdentificazioni))).get(),
       ),
+      'offerte_preferite': _righe(
+        await _db.select(_db.offertePreferiteTable).get(),
+      ),
     };
   }
 
@@ -306,7 +318,10 @@ class ImportazioneModalitaLocale implements ImportatoreModalitaLocale {
     for (final MapEntry(key: colonna, value: espressione)
         in riga.toColumns(false).entries)
       colonna: _colonneLista.contains(colonna)
-          ? jsonDecode((espressione as Variable).value! as String)
+          ? switch ((espressione as Variable).value) {
+              final String json => jsonDecode(json),
+              _ => null,
+            }
           : _valore((espressione as Variable).value),
   };
 
@@ -328,6 +343,7 @@ class ImportazioneModalitaLocale implements ImportatoreModalitaLocale {
         _db.identificazioneTable,
         _db.analisiCopertinaTable,
         _db.valoreStimatoTable,
+        _db.offertePreferiteTable,
         _db.copie,
         _db.scansioni,
         _db.edizioneGenere,

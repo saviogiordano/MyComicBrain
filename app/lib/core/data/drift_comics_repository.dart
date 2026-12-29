@@ -79,6 +79,7 @@ class DriftComicsRepository implements ComicsRepository {
       _db.creator,
       _db.character,
       _db.tagTable,
+      _db.offertePreferiteTable,
     ]) {
       final riga =
           await (_db.selectOnly(tabella)
@@ -220,11 +221,11 @@ class DriftComicsRepository implements ComicsRepository {
           await (_db.update(_db.edizioni)
                 ..where((e) => e.serieId.equals(dup.id)))
               .write(EdizioniCompanion(serieId: Value(superstite.id)));
-          await (_db.update(_db.offertePreferiteTable)
-                ..where((p) => p.serieId.equals(dup.id)))
-              .write(
-                OffertePreferiteTableCompanion(serieId: Value(superstite.id)),
-              );
+          await (_db.update(
+            _db.offertePreferiteTable,
+          )..where((p) => p.serieId.equals(dup.id))).write(
+            OffertePreferiteTableCompanion(serieId: Value(superstite.id)),
+          );
           await (_db.delete(
             _db.serieTable,
           )..where((s) => s.id.equals(dup.id))).go();

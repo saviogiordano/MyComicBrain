@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mycomicbrain/core/data/database.dart';
 import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
+import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/registro_modifiche.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/canale_sincronizzazione.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/conversione_righe.dart';
@@ -14,6 +15,9 @@ import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:mycomicbrain/core/domain/formato.dart';
 import 'package:mycomicbrain/core/domain/genere.dart';
 import 'package:mycomicbrain/core/domain/identificazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
+import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Due device dello stesso account convergono attraverso lo stack locale
@@ -405,6 +409,120 @@ void main() {
       expect(idDue, idUno);
       expect(await due.db.select(due.db.edizioneGenere).get(), hasLength(1));
       expect(await RegistroModifiche(due.db).voci(), isEmpty);
+    });
+
+    group('Offerte preferite', () {
+      AnnuncioValutato annuncio(String id) => AnnuncioValutato(
+        Annuncio(
+          fonte: FonteOfferte.shopify,
+          id: id,
+          link: Uri.parse('https://negozio.example/$id'),
+          titolo: 'Tex 700',
+          prezzo: 5,
+          valuta: 'EUR',
+        ),
+        const Corrispondenza(
+          esito: EsitoCorrispondenza.daVerificare,
+          motivi: [MotivoCorrispondenza.lotto],
+        ),
+      );
+      OffertePreferiteRepository preferite(_Device d) =>
+          OffertePreferiteRepository(d.db);
+      Future<List<OffertaPreferitaData>> righe(_Device d) =>
+          d.db.select(d.db.offertePreferiteTable).get();
+      const tex = FumettoCercato(
+        titolo: 'Tex',
+        numero: '700',
+        lingua: LinguaFumetto.italiano,
+      );
+
+      test('salvata ed eliminata su un device, segue sull’altro', () async {
+        final a = await account();
+        final uno = await device(a);
+        final due = await device(a);
+        await preferite(uno).salva(tex, annuncio('1'));
+        await uno.sync.sincronizza();
+        await due.sync.sincronizza();
+
+        final p = (await righe(due)).single;
+        expect((p.annuncioId, p.titoloCercato), ('1', 'Tex'));
+        expect(p.linguaCercata, LinguaFumetto.italiano);
+        expect(p.motiviDaVerificare, ['lotto']);
+
+        await preferite(due).elimina((fonte: FonteOfferte.shopify, id: '1'));
+        await due.sync.sincronizza();
+        await uno.sync.sincronizza();
+        expect(await righe(uno), isEmpty);
+      });
+
+      test('lo stesso annuncio salvato offline da due device resta uno, '
+          'senza rifiuti né avvisi', () async {
+        final a = await account();
+        final uno = await device(a);
+        final due = await device(a);
+        await preferite(uno).salva(tex, annuncio('1'));
+        await preferite(due).salva(tex, annuncio('1'));
+        await uno.sync.sincronizza();
+        final esito = await due.sync.sincronizza();
+        await uno.sync.sincronizza();
+
+        expect(esito.rifiutate, isEmpty);
+        expect(esito.scartate, isEmpty);
+        expect((await righe(due)).single.id, (await righe(uno)).single.id);
+        expect(await RegistroModifiche(due.db).voci(), isEmpty);
+      });
+
+      test('Edizione eliminata altrove: resta, senza collegamento', () async {
+        final a = await account();
+        final uno = await device(a);
+        final due = await device(a);
+        final edizioneId = await uno.repo.aggiungiEdizione(
+          operaId: await uno.repo.aggiungiOpera(title: 'Tex'),
+        );
+        final cercato = FumettoCercato(titolo: 'Tex', edizioneId: edizioneId);
+        await uno.sync.sincronizza();
+        await due.sync.sincronizza();
+        await preferite(due).salva(cercato, annuncio('1'));
+        await due.sync.sincronizza();
+        await preferite(due).salva(cercato, annuncio('2'));
+
+        await uno.repo.eliminaEdizione(edizioneId);
+        await uno.sync.sincronizza();
+        final esito = await due.sync.sincronizza();
+        await uno.sync.sincronizza();
+
+        expect(esito.rifiutate, isEmpty);
+        for (final d in [uno, due]) {
+          expect(
+            [for (final p in await righe(d)) (p.annuncioId, p.edizioneId)],
+            unorderedEquals([('1', null), ('2', null)]),
+          );
+        }
+      });
+
+      test('una Replica aggiornata riceve quelle salvate prima', () async {
+        final a = await account();
+        final uno = await device(a);
+        final due = await device(a);
+        final operaId = await uno.repo.aggiungiOpera(title: 'Tex');
+        final tolta = await uno.repo.aggiungiEdizione(operaId: operaId);
+        await preferite(uno).salva(tex, annuncio('1'));
+        await uno.sync.sincronizza();
+        await due.sync.sincronizza();
+        await uno.repo.eliminaEdizione(tolta);
+        await uno.sync.sincronizza();
+        // Come dopo la migrazione alla versione 21: cursore già oltre, ma
+        // senza la tabella.
+        await due.db.customStatement('DELETE FROM offerte_preferite');
+        await due.db.customStatement('DELETE FROM registro_modifiche');
+        await due.db.customStatement(
+          "UPDATE stato_sincronizzazione SET cursore = '0'",
+        );
+
+        await due.sync.sincronizza();
+        expect(await righe(due), hasLength(1));
+        expect(await due.db.select(due.db.edizioni).get(), isEmpty);
+      });
     });
 
     test('una modifica in sospeso non si perde col pull', () async {
