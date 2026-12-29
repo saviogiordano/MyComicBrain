@@ -22,6 +22,7 @@ import 'package:mycomicbrain/core/domain/esportazione.dart';
 import 'package:mycomicbrain/core/domain/formato.dart';
 import 'package:mycomicbrain/core/domain/genere.dart';
 import 'package:mycomicbrain/core/domain/identificazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:mycomicbrain/core/domain/ricerca_assistente.dart';
 import 'package:mycomicbrain/core/domain/serie_dettaglio.dart';
 import 'package:mycomicbrain/core/domain/serie_lista.dart';
@@ -2364,6 +2365,7 @@ ORDER BY o.title, e.issue_number
     required String testo,
     SottotipoSistema? sottotipoSistema,
     List<String> edizioneIds = const [],
+    PulsantiOfferte? offerte,
     DateTime? createdAt,
   }) => _conversazione.aggiungiMessaggio(
     conversazioneId: conversazioneId,
@@ -2371,6 +2373,7 @@ ORDER BY o.title, e.issue_number
     testo: testo,
     sottotipoSistema: sottotipoSistema,
     edizioneIds: edizioneIds,
+    offerte: offerte,
     createdAt: createdAt,
   );
 
@@ -2401,6 +2404,7 @@ ORDER BY o.title, e.issue_number
             edizioni: [
               for (final id in riga.edizioneIds) ?edizioniPerId[id],
             ],
+            offerte: riga.offerte,
           ),
       ];
     });

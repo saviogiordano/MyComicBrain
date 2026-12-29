@@ -15,6 +15,7 @@ import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/ai_provider.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
 import 'package:mycomicbrain/core/domain/copia.dart';
+import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/features/ricerca/presentation/ricerca_page.dart';
 import '../../../core/data/ai_abilitata_fissa.dart';
 
@@ -114,6 +115,18 @@ void main() {
         GoRoute(
           path: '/ricerca',
           builder: (context, state) => const RicercaPage(),
+        ),
+        GoRoute(
+          path: '/offerte',
+          builder: (context, state) {
+            final c = state.extra! as FumettoCercato;
+            return Scaffold(body: Text('Offerte ${c.testoEbay} ${c.serieId}'));
+          },
+        ),
+        GoRoute(
+          path: '/serie/:id',
+          builder: (context, state) =>
+              Scaffold(body: Text('Serie ${state.pathParameters['id']}')),
         ),
         GoRoute(
           path: '/impostazioni',
@@ -227,6 +240,47 @@ void main() {
       expect(find.text('Scheda $edizioneId'), findsOneWidget);
     },
   );
+
+  testWidgets('i pulsanti delle Offerte aprono la ricerca compilata e la '
+      'Serie', (tester) async {
+    await configuraProviderTestuale();
+    final serieId = await repository.aggiungiSerie(
+      name: 'Dylan Dog',
+      totalIssues: 8,
+    );
+    await repository.aggiungiCopia(
+      edizioneId: await repository.aggiungiEdizione(
+        operaId: await repository.aggiungiOpera(title: 'Jack'),
+        serieId: serieId,
+        issueNumber: 2,
+        issueNumberLabel: '2',
+      ),
+      status: StatoCopia.posseduta,
+    );
+    await pumpCerca(
+      tester,
+      client: _FakeAssistenteClient((storico, eseguiTool) async {
+        await eseguiTool('preparaRicercaOfferte', const {
+          'titolo': 'Dylan Dog',
+          'soloMancanti': true,
+        });
+        return 'Ne restano altri 2.';
+      }),
+    );
+    await tester.tap(find.text('Trova i duplicati.'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Dylan Dog '), findsNWidgets(5));
+
+    await tester.tap(find.text('Dylan Dog 3'));
+    await tester.pumpAndSettle();
+    expect(find.text('Offerte Dylan Dog 3 $serieId'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Apri la Serie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Serie $serieId'), findsOneWidget);
+  });
 
   testWidgets(
     'errore del provider: Messaggio di sistema con CTA verso Impostazioni',

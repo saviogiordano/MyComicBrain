@@ -23,7 +23,19 @@ const assistentePromptSistema =
     'informazione nella tua collezione. Puoi provare a riformulare?" invece '
     'di un errore tecnico o di una risposta inventata. Se un nome di serie '
     "è ambiguo (più corrispondenze possibili), chiedi all'utente quale "
-    'intende invece di sceglierne una a caso.';
+    'intende invece di sceglierne una a caso. '
+    "Usa `preparaRicercaOfferte` solo quando l'utente chiede di trovare sul "
+    'mercato, cercare in vendita o comprare un fumetto, mai quando chiede '
+    'soltanto quali numeri gli mancano o che cosa possiede. Il tool mette '
+    'sotto la tua risposta i pulsanti che aprono la ricerca: non la esegue, '
+    'quindi non parlare di prezzi, venditori o disponibilità e non dire di '
+    'aver trovato annunci. Vale anche per fumetti già posseduti o fuori '
+    "dalla collezione. Passa titolo, numeri e lingua come li ha detti l'utente, "
+    'senza inventarli. Se il risultato è ambiguo chiedi quale intende, '
+    'elencando le corrispondenze senza i loro id. Se `restanti` è maggiore '
+    'di zero, scrivi quanti numeri restano senza pulsante. Se chiede quali '
+    'Offerte ha salvato, non puoi leggerle: rispondi che le Offerte preferite '
+    'si trovano nella voce Cerca, sezione "Offerte".';
 
 const Map<String, Object?> _nessunParametro = {
   'type': 'object',
@@ -94,6 +106,51 @@ const Map<String, Object?> _conteggioPerParametri = {
   'additionalProperties': false,
 };
 
+const Map<String, Object?> _preparaRicercaOfferteParametri = {
+  'type': 'object',
+  'properties': {
+    'titolo': {
+      'type': 'string',
+      'description':
+          "Titolo o nome della serie, come l'ha detto l'utente, senza numero.",
+    },
+    'numeri': {
+      'type': 'array',
+      'items': {'type': 'string'},
+      'description':
+          "I numeri chiesti dall'utente. Omettilo se non ne ha indicati.",
+    },
+    'soloMancanti': {
+      'type': 'boolean',
+      'description':
+          "true se l'utente vuole i numeri che gli mancano di una serie: li "
+          'calcola il tool, da solo o fra quelli in `numeri`.',
+    },
+    'lingua': {
+      'type': 'string',
+      'enum': [
+        'italiano',
+        'inglese',
+        'francese',
+        'tedesco',
+        'spagnolo',
+        'portoghese',
+        'giapponese',
+        'turco',
+      ],
+      'description': "Solo se l'utente ha indicato la lingua dell'edizione.",
+    },
+    'idCorrispondenza': {
+      'type': 'string',
+      'description':
+          "Dopo un risultato ambiguo, l'id della corrispondenza scelta "
+          "dall'utente. Mai un id inventato.",
+    },
+  },
+  'required': ['titolo'],
+  'additionalProperties': false,
+};
+
 /// Una funzione esposta all'LLM Testuale (§10, schema deciso su ADR-0002 /
 /// [Schema del tool-calling dell'Assistente sopra ComicsRepository](https://github.com/saviogiordano/MyComicBrain/issues/126)).
 /// [parametri] è lo schema JSON standard dei parametri (non lo schema
@@ -109,7 +166,7 @@ class AssistenteTool {
   final Map<String, Object?> parametri;
 }
 
-/// I 5 tool dell'Assistente (§10, ADR-0002), stessa lista per tutti i
+/// I tool dell'Assistente (§10, ADR-0002; il sesto da §37.2), stessa lista per tutti i
 /// provider: ciascun client la traduce nel proprio formato di function
 /// calling. L'esecuzione reale (contro `ComicsRepository`) è responsabilità
 /// dell'orchestratore (#132), mai dei client.
@@ -142,6 +199,12 @@ const List<AssistenteTool> assistenteTools = [
     'trovaDuplicati',
     'Elenca le Edizioni possedute in più di una copia.',
     _nessunParametro,
+  ),
+  AssistenteTool(
+    'preparaRicercaOfferte',
+    'Prepara i pulsanti che aprono la ricerca di Offerte in vendita per un '
+        'fumetto da comprare. Non esegue la ricerca.',
+    _preparaRicercaOfferteParametri,
   ),
 ];
 

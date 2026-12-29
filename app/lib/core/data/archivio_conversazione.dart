@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:mycomicbrain/core/data/database.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 
 /// Un Messaggio come lo conserva un [ArchivioConversazione]: le Edizioni
 /// sono solo id, risolti da `ComicsRepository.watchMessaggi` sul catalogo.
@@ -12,6 +13,7 @@ class RigaMessaggio {
     required this.createdAt,
     this.sottotipoSistema,
     this.edizioneIds = const [],
+    this.offerte,
   });
 
   final int id;
@@ -20,6 +22,7 @@ class RigaMessaggio {
   final String testo;
   final DateTime createdAt;
   final List<String> edizioneIds;
+  final PulsantiOfferte? offerte;
 }
 
 /// Dove vive la Conversazione dell'Assistente (§10/§24, #128): nel database
@@ -37,6 +40,7 @@ abstract interface class ArchivioConversazione {
     required String testo,
     SottotipoSistema? sottotipoSistema,
     List<String> edizioneIds = const [],
+    PulsantiOfferte? offerte,
     DateTime? createdAt,
   });
 
@@ -70,6 +74,7 @@ class ArchivioConversazioneDrift implements ArchivioConversazione {
     required String testo,
     SottotipoSistema? sottotipoSistema,
     List<String> edizioneIds = const [],
+    PulsantiOfferte? offerte,
     DateTime? createdAt,
   }) {
     return _db
@@ -83,6 +88,7 @@ class ArchivioConversazioneDrift implements ArchivioConversazione {
             edizioneIds: edizioneIds.isEmpty
                 ? const Value.absent()
                 : Value(edizioneIds),
+            offerte: Value(offerte),
             createdAt: createdAt ?? DateTime.now(),
           ),
         );
@@ -104,6 +110,7 @@ class ArchivioConversazioneDrift implements ArchivioConversazione {
             testo: riga.testo,
             createdAt: riga.createdAt,
             edizioneIds: riga.edizioneIds ?? const [],
+            offerte: riga.offerte,
           ),
       ],
     );

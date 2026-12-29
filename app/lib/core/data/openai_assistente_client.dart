@@ -36,6 +36,10 @@ Map<String, Object?> _toolOpenAi(AssistenteTool tool) {
                 (entry.value! as Map<String, Object?>)['type'],
                 'null',
               ],
+              // Un enum senza null obbligherebbe a sceglierne un valore.
+              if ((entry.value! as Map<String, Object?>)['enum']
+                  case final List<Object?> valori)
+                'enum': [...valori, null],
             },
   };
 

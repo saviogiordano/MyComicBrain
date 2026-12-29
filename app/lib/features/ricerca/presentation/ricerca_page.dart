@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mycomicbrain/core/data/offerte/ricerche_pronte.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/data/speech_to_text_service.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/conversazione.dart';
 import 'package:mycomicbrain/core/domain/edizione_collezione.dart';
+import 'package:mycomicbrain/core/domain/offerte/pulsanti_offerte.dart';
 import 'package:mycomicbrain/features/offerte/presentation/cerca_offerte_sezione.dart';
 
 /// I 5 esempi di richiesta documentati in `docs/requisiti.md` §10, mostrati
@@ -525,9 +529,96 @@ class _BubbleAssistente extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               _EdizioniAttachment(edizioni: messaggio.edizioni),
             ],
+            if (messaggio.offerte case final offerte?) ...[
+              const SizedBox(height: AppSpacing.xs),
+              _PulsantiOfferte(offerte: offerte),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Le ricerche preparate dall'Assistente (§37.2): il tocco avvia subito la
+/// ricerca, senza foglio di conferma.
+class _PulsantiOfferte extends ConsumerWidget {
+  const _PulsantiOfferte({required this.offerte});
+
+  final PulsantiOfferte offerte;
+
+  Future<void> _cerca(
+    BuildContext context,
+    WidgetRef ref,
+    RicercaPronta ricerca,
+  ) async {
+    final cercato = await fumettoDaRicerca(
+      ref.read(comicsRepositoryProvider),
+      ricerca,
+    );
+    if (!context.mounted) return;
+    unawaited(context.push('/offerte', extra: cercato));
+  }
+
+  Future<void> _apriSerie(
+    BuildContext context,
+    WidgetRef ref,
+    String serieId,
+  ) async {
+    final serie = await ref
+        .read(comicsRepositoryProvider)
+        .watchSerieDettaglio(serieId)
+        .first;
+    if (!context.mounted) return;
+    if (serie == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Questa Serie non è più nella collezione.'),
+        ),
+      );
+      return;
+    }
+    unawaited(context.push('/serie/$serieId'));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            'Cerca Offerte',
+            style: AppTypography.labelMedium.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        for (final ricerca in offerte.ricerche) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Semantics(
+            label: 'Cerca Offerte: ${ricerca.etichetta}',
+            button: true,
+            excludeSemantics: true,
+            onTap: () => unawaited(_cerca(context, ref, ricerca)),
+            child: OutlinedButton.icon(
+              onPressed: () => unawaited(_cerca(context, ref, ricerca)),
+              style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
+              icon: const Icon(Icons.search, size: 18),
+              label: Text(ricerca.etichetta),
+            ),
+          ),
+        ],
+        if (offerte.altriInSerieId case final serieId?)
+          TextButton(
+            onPressed: () => unawaited(_apriSerie(context, ref, serieId)),
+            child: const Text('Apri la Serie'),
+          ),
+      ],
     );
   }
 }
