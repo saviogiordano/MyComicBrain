@@ -12,6 +12,29 @@ abstract interface class FonteOfferteClient {
   /// Gli annunci trovati, nell'ordine della fonte e non ancora valutati.
   /// Solleva [FonteOfferteException] se la fonte non risponde come atteso.
   Future<List<Annuncio>> cerca(FumettoCercato cercato);
+
+  /// Rilegge gli annunci con questi id, quanti che siano (§37.7). Chi manca
+  /// dal risultato non si è potuto verificare: non vuol dire che sia finito.
+  /// Solleva [FonteOfferteException] come [cerca].
+  Future<Map<String, AnnuncioRiletto>> rileggi(List<String> ids);
+}
+
+/// Ciò che una fonte dice oggi di un annuncio già noto.
+sealed class AnnuncioRiletto {
+  const AnnuncioRiletto();
+}
+
+class AnnuncioTrovato extends AnnuncioRiletto {
+  const AnnuncioTrovato(this.annuncio, {required this.disponibile});
+
+  final Annuncio annuncio;
+
+  /// `false`: esaurito, ma può tornare.
+  final bool disponibile;
+}
+
+class AnnuncioFinito extends AnnuncioRiletto {
+  const AnnuncioFinito();
 }
 
 class FonteOfferteException implements Exception {

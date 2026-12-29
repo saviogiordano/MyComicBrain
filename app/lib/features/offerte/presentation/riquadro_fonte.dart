@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
-import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/offerte/risultati_fonte.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
+import 'package:mycomicbrain/features/offerte/presentation/dettagli_annuncio.dart';
 import 'package:mycomicbrain/features/offerte/presentation/formato_prezzo.dart';
 
 /// Il riquadro di una fonte (§37.5): chiuso mostra solo la migliore, il
@@ -95,7 +95,9 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
 
     return [
       if (senzaPaese) ...[
-        const _Avviso('Paese del venditore non indicato: possibili dazi e IVA'),
+        const AvvisoOfferta(
+          'Paese del venditore non indicato: possibili dazi e IVA',
+        ),
         const SizedBox(height: AppSpacing.xs),
       ],
       if (risultati.offerte.isEmpty) _vuoto(risultati),
@@ -269,7 +271,7 @@ class _Guasto extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _Avviso(
+          child: AvvisoOfferta(
             '${fonte.nome} non ha risposto: potrebbero esserci altre Offerte.',
           ),
         ),
@@ -277,18 +279,6 @@ class _Guasto extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Avviso extends StatelessWidget {
-  const _Avviso(this.testo);
-
-  final String testo;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    testo,
-    style: AppTypography.bodySmall.copyWith(color: AppColors.amber),
-  );
 }
 
 /// La migliore della fonte, con i pulsanti scritti per esteso.
@@ -314,7 +304,7 @@ class _Migliore extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Immagine(url: annuncio.immagine, larghezza: 84),
+            ImmagineAnnuncio(url: annuncio.immagine, larghezza: 84),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -332,7 +322,7 @@ class _Migliore extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  _Spedizione(offerta: offerta),
+                  SpedizioneOfferta(offerta: offerta),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(
                     annuncio.titolo,
@@ -340,8 +330,8 @@ class _Migliore extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  _Venditore(annuncio: annuncio),
-                  _Etichette(offerta: offerta),
+                  VenditoreAnnuncio(annuncio: annuncio),
+                  EtichetteOfferta(offerta: offerta),
                 ],
               ),
             ),
@@ -391,7 +381,7 @@ class _RigaOfferta extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Immagine(url: annuncio.immagine, larghezza: 44),
+            ImmagineAnnuncio(url: annuncio.immagine, larghezza: 44),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -403,7 +393,7 @@ class _RigaOfferta extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  _Spedizione(offerta: offerta),
+                  SpedizioneOfferta(offerta: offerta),
                   Text(
                     annuncio.titolo,
                     maxLines: 3,
@@ -412,8 +402,8 @@ class _RigaOfferta extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  _Venditore(annuncio: annuncio),
-                  _Etichette(offerta: offerta),
+                  VenditoreAnnuncio(annuncio: annuncio),
+                  EtichetteOfferta(offerta: offerta),
                 ],
               ),
             ),
@@ -464,110 +454,6 @@ class _RigaScartato extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Spedizione extends StatelessWidget {
-  const _Spedizione({required this.offerta});
-
-  final Offerta offerta;
-
-  @override
-  Widget build(BuildContext context) {
-    final dettaglio = dettaglioSpedizione(offerta);
-    if (dettaglio == null) return const _Avviso('+ spedizione da verificare');
-    return Text(
-      dettaglio,
-      style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
-    );
-  }
-}
-
-class _Venditore extends StatelessWidget {
-  const _Venditore({required this.annuncio});
-
-  final Annuncio annuncio;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    [?annuncio.venditore, ?annuncio.paese, ?annuncio.condizione].join(' · '),
-    style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
-  );
-}
-
-class _Etichette extends StatelessWidget {
-  const _Etichette({required this.offerta});
-
-  final Offerta offerta;
-
-  @override
-  Widget build(BuildContext context) {
-    final annuncio = offerta.annuncio;
-    final corrispondenza = offerta.corrispondenza;
-    final originale = formattaImporto(annuncio.prezzo, annuncio.valuta);
-    final note = [
-      if (corrispondenza.variant) 'Variant',
-      if (corrispondenza.linguaNonDichiarata) 'Lingua non dichiarata',
-      if (offerta.convertita && offerta.prezzoEur != null)
-        'Prezzo originale $originale',
-    ];
-    final avvisi = [
-      if (corrispondenza.esito == EsitoCorrispondenza.daVerificare)
-        for (final m in corrispondenza.motivi) m.testo,
-      if (offerta.inUe == false) 'Da fuori UE: possibili dazi e IVA',
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final avviso in avvisi) _Avviso(avviso),
-        if (note.isNotEmpty)
-          Text(
-            note.join(' · '),
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _Immagine extends StatelessWidget {
-  const _Immagine({required this.url, required this.larghezza});
-
-  final Uri? url;
-  final double larghezza;
-
-  @override
-  Widget build(BuildContext context) {
-    final segnaposto = ColoredBox(
-      color: AppColors.overlayCardHover,
-      child: Icon(
-        Icons.menu_book_outlined,
-        size: larghezza / 2.5,
-        color: AppColors.textMuted,
-      ),
-    );
-    final url = this.url;
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: AppRadii.xsRadius,
-        child: SizedBox(
-          width: larghezza,
-          height: larghezza * 1.45,
-          child: url == null
-              ? segnaposto
-              : Image.network(
-                  '$url',
-                  fit: BoxFit.cover,
-                  cacheWidth:
-                      (larghezza * MediaQuery.devicePixelRatioOf(context))
-                          .round(),
-                  errorBuilder: (_, _, _) => segnaposto,
-                ),
         ),
       ),
     );
