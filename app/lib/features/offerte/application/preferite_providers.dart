@@ -36,10 +36,6 @@ final AutoDisposeStreamProvider<bool> telefonoSenzaReteProvider =
 /// tutti sono Proprietari. Il server rifiuta comunque un Visualizzatore.
 final puoModificarePreferiteProvider = Provider<bool>((ref) => true);
 
-final orologioOfferteProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
-);
-
 /// L'esito dell'ultimo ricontrollo di una preferita. Vive solo in memoria:
 /// contiene i dati dell'annuncio (ADR-0010).
 @immutable
@@ -66,9 +62,10 @@ class EsitoFinito extends EsitoRicontrollo {
 /// Non dice nulla dell'annuncio. [guasto] se la fonte non ha risposto,
 /// altrimenti è solo questo annuncio a non essere verificabile.
 class EsitoIgnoto extends EsitoRicontrollo {
-  const EsitoIgnoto(super.quando, {required this.guasto});
+  const EsitoIgnoto(super.quando, {required this.guasto, this.errore});
 
   final bool guasto;
+  final Object? errore;
 }
 
 /// Il ricontrollo delle preferite (§37.7). Le righe lo chiedono quando
@@ -196,6 +193,7 @@ class RicontrolloPreferiteNotifier
         esiti[(fonte: p.fonte, id: p.annuncioId)] = EsitoIgnoto(
           adesso(),
           guasto: true,
+          errore: e,
         );
       }
     }

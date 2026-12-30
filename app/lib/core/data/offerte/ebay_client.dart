@@ -119,17 +119,28 @@ class EbayClient implements FonteOfferteClient {
     }
     if (risposta.statusCode == 200) return risposta;
 
-    final Object? codice;
+    final Map<String, dynamic> corpo;
     try {
-      codice = _corpo(risposta)['errore'];
+      corpo = _corpo(risposta);
     } on FonteOfferteException {
       throw _GuastoGenerale('HTTP ${risposta.statusCode}');
     }
+    final codice = corpo['errore'];
     final messaggio = 'HTTP ${risposta.statusCode}, $codice';
     // Solo questi possono riguardare un singolo annuncio.
     throw codice == 'errore_ebay' || codice == 'richiesta_non_valida'
         ? _errore(messaggio)
-        : _GuastoGenerale(messaggio);
+        : _GuastoGenerale(
+            messaggio,
+            riprendeAlle: switch (corpo['riprende_alle']) {
+              final String ora => DateTime.tryParse(ora),
+              _ => null,
+            },
+            attesa: switch (corpo['riprova_tra']) {
+              final num secondi => Duration(seconds: secondi.ceil()),
+              _ => null,
+            },
+          );
   }
 
   Map<String, dynamic> _corpo(http.Response risposta) {
@@ -180,5 +191,6 @@ class EbayClient implements FonteOfferteClient {
 /// Un guasto che riguarda tutta la fonte: inutile insistere con gli altri
 /// annunci.
 class _GuastoGenerale extends FonteOfferteException {
-  const _GuastoGenerale(String messaggio) : super(FonteOfferte.ebay, messaggio);
+  const _GuastoGenerale(String messaggio, {super.riprendeAlle, super.attesa})
+    : super(FonteOfferte.ebay, messaggio);
 }

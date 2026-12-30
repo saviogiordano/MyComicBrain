@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
 import 'package:mycomicbrain/core/data/offerte/ebay_client.dart';
@@ -80,12 +83,50 @@ final AutoDisposeStreamProvider<Set<ChiaveAnnuncio>> annunciSalvatiProvider =
 
 /// Ciò che una fonte ha risposto, prima di ordine e filtri. I tassi servono
 /// solo se c'è una valuta diversa dall'euro.
-typedef RispostaFonte = ({List<AnnuncioValutato> annunci, TassiCambio? tassi});
+typedef RispostaFonte = ({
+  List<AnnuncioValutato> annunci,
+  TassiCambio? tassi,
+  DateTime quando,
+});
+
+/// Per quanto la stessa ricerca riusa i risultati (§37.6).
+const validitaRisposta = Duration(minutes: 10);
+
+/// Oltre, chi aspetta fa prima a riprovare da sé.
+const _attesaMassima = Duration(seconds: 5);
+
+final orologioOfferteProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// Una sola ripetizione, e solo se la fonte chiede pochi secondi. Tutto entro
+/// il tempo concesso a una fonte.
+Future<List<Annuncio>> _cerca(
+  FonteOfferteClient client,
+  FumettoCercato cercato,
+) {
+  Future<List<Annuncio>> tenta() async {
+    try {
+      return await client.cerca(cercato);
+    } on FonteOfferteException catch (e) {
+      final attesa = e.attesa;
+      if (attesa == null || attesa > _attesaMassima) rethrow;
+      await Future<void>.delayed(attesa);
+      return client.cerca(cercato);
+    }
+  }
+
+  return tenta().timeout(
+    timeoutFonteOfferte,
+    onTimeout: () => throw FonteOfferteException(client.fonte, 'tempo scaduto'),
+  );
+}
 
 typedef RichiestaFonte = ({FumettoCercato cercato, FonteOfferte fonte});
 
 /// Una richiesta per fonte, così ciascuna compare appena risponde (§37.6).
-/// Vive finché la schermata è aperta: gli annunci restano solo in memoria.
+/// Una risposta resta in memoria [validitaRisposta], poi vive finché la
+/// schermata è aperta. Un errore non si conserva.
 ///
 /// È l'unico punto da cui parte una ricerca, quindi è anche quello che la
 /// ferma senza condizioni accettate, da qualunque ingresso si arrivi.
@@ -100,10 +141,21 @@ rispostaFonteProvider = FutureProvider.autoDispose
           .firstWhere((c) => c.fonte == richiesta.fonte);
       final cambio = ref.watch(tassiCambioClientProvider);
 
-      final annunci = await client.cerca(richiesta.cercato);
+      final List<Annuncio> annunci;
+      try {
+        annunci = await _cerca(client, richiesta.cercato);
+      } on FonteOfferteException catch (e) {
+        debugPrint('[Offerte] $e');
+        rethrow;
+      }
       final servonoTassi = annunci.any(
         (a) => a.valuta != 'EUR' || (a.valutaSpedizione ?? 'EUR') != 'EUR',
       );
+      final tassi = servonoTassi ? await cambio.tassiVersoEur() : null;
+
+      final conserva = ref.keepAlive();
+      final scadenza = Timer(validitaRisposta, conserva.close);
+      ref.onDispose(scadenza.cancel);
       return (
         annunci: [
           for (final a in annunci)
@@ -112,6 +164,7 @@ rispostaFonteProvider = FutureProvider.autoDispose
               valutaCorrispondenza(richiesta.cercato, a.titolo),
             ),
         ],
-        tassi: servonoTassi ? await cambio.tassiVersoEur() : null,
+        tassi: tassi,
+        quando: ref.read(orologioOfferteProvider)(),
       );
     });

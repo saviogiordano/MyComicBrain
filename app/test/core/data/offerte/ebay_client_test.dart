@@ -154,6 +154,27 @@ void main() {
     });
   });
 
+  test('quota esaurita e limite per IP dicono quando riprovare', () async {
+    Future<FonteOfferteException> errore(Map<String, Object> corpo) async {
+      try {
+        await _Funzione((_) => (429, corpo)).client.cerca(_cercato);
+      } on FonteOfferteException catch (e) {
+        return e;
+      }
+      fail('doveva fallire');
+    }
+
+    final quota = await errore({
+      'errore': 'quota_esaurita',
+      'riprende_alle': '2026-12-31T08:00:00+00:00',
+    });
+    expect(quota.riprendeAlle, DateTime.utc(2026, 12, 31, 8));
+    expect(quota.attesa, isNull);
+    final limite = await errore({'errore': 'limite_ip', 'riprova_tra': 3});
+    expect(limite.riprendeAlle, isNull);
+    expect(limite.attesa, const Duration(seconds: 3));
+  });
+
   group('rileggi', () {
     test('disponibile, esaurito, finito, non verificabile', () async {
       final f = _Funzione(

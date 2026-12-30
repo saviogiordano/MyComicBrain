@@ -38,12 +38,23 @@ class AnnuncioFinito extends AnnuncioRiletto {
 }
 
 class FonteOfferteException implements Exception {
-  const FonteOfferteException(this.fonte, this.messaggio);
+  const FonteOfferteException(
+    this.fonte,
+    this.messaggio, {
+    this.riprendeAlle,
+    this.attesa,
+  });
 
   final FonteOfferte fonte;
 
   /// Causa tecnica, per i log: non contiene mai il testo cercato (§37.8).
   final String messaggio;
+
+  /// Valorizzata solo se la quota giornaliera è esaurita: quando torna.
+  final DateTime? riprendeAlle;
+
+  /// Quanto la fonte chiede di aspettare prima di riprovare, se lo dice.
+  final Duration? attesa;
 
   @override
   String toString() => 'FonteOfferteException(${fonte.name}): $messaggio';

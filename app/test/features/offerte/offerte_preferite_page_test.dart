@@ -20,6 +20,7 @@ import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart
 import 'package:mycomicbrain/features/offerte/application/preferite_providers.dart';
 import 'package:mycomicbrain/features/offerte/presentation/cerca_offerte_sezione.dart';
 import 'package:mycomicbrain/features/offerte/presentation/offerte_preferite_page.dart';
+import 'package:mycomicbrain/features/offerte/presentation/stato_fonti.dart';
 
 class _Fonte implements FonteOfferteClient {
   /// Gli id chiesti, una lista per richiesta.
@@ -315,6 +316,29 @@ void main() {
     await aspetta(tester);
     expect(find.textContaining('non ha risposto'), findsNothing);
     expect(find.text('7,00 €'), findsNWidgets(2));
+  });
+
+  testWidgets('quota esaurita: un avviso con l’ora, senza "Riprova"', (
+    tester,
+  ) async {
+    await salva('1');
+    await salva('2');
+    final riprende = adesso.add(const Duration(hours: 1));
+    fonte.rispondi = (_) async => throw FonteOfferteException(
+      FonteOfferte.shopify,
+      'HTTP 429',
+      riprendeAlle: riprende,
+    );
+    await avvia(tester);
+    expect(
+      find.text(
+        'Shopify torna disponibile ${quandoRiprende(riprende, adesso)}. '
+        'Gli annunci si aprono lo stesso.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Riprova'), findsNothing);
+    expect(find.text('—'), findsNWidgets(2));
   });
 
   testWidgets('senza rete: soli dati conservati; tornata la rete si '
