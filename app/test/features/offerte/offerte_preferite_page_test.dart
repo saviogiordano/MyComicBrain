@@ -123,7 +123,6 @@ void main() {
   /// Dalla sezione "Offerte" di Cerca.
   Future<void> avvia(
     WidgetTester tester, {
-    bool modifica = true,
     bool apri = true,
   }) async {
     tester.view
@@ -148,7 +147,6 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           settingsRepositoryProvider.overrideWithValue(impostazioni),
           fontiOfferteProvider.overrideWithValue([fonte]),
-          puoModificarePreferiteProvider.overrideWithValue(modifica),
           orologioOfferteProvider.overrideWithValue(() => adesso),
           telefonoSenzaReteProvider.overrideWith((ref) => senzaRete.stream),
           apriSitoProvider.overrideWithValue((link) async {
@@ -454,14 +452,5 @@ void main() {
       expect(find.text('Connessione assente'), findsOneWidget);
       expect(find.text('Ora in collezione'), findsOneWidget);
     });
-  });
-
-  testWidgets('il Visualizzatore non elimina e non registra', (tester) async {
-    await salva('1');
-    fonte.rispondi = (_) async => {'1': const AnnuncioFinito()};
-    await avvia(tester, modifica: false);
-    expect(find.textContaining('Scaduta'), findsOneWidget);
-    expect((await riga('1')).scadutaIl, isNull);
-    expect(find.byTooltip('Altre azioni'), findsNothing);
   });
 }

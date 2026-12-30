@@ -1,8 +1,8 @@
 -- Offerte preferite (§37.7, ADR-0010): una per annuncio in ogni Collezione,
--- ruoli, collegamenti che si staccano, Sincronizzazione e importazione.
+-- personali, collegamenti che si staccano, Sincronizzazione e importazione.
 begin;
 \ir helpers.psql
-select plan(25);
+select plan(27);
 
 create function tests.scrivi(op bigint, tabella text, riga uuid, valori jsonb, ms bigint)
 returns jsonb
@@ -98,30 +98,36 @@ select is(
    where c->'riga' = 'null'),
   1, '... eliminazioni comprese');
 
--- Ruoli ------------------------------------------------------------------------------
+-- Personali: solo il Proprietario ---------------------------------------------------
 
-select tests.authenticate_as(:'editor');
 select lives_ok(format(
   $$ insert into public.offerte_preferite (collection_id, fonte, annuncio_id, link, titolo_cercato)
      values (%L, 'ebay', 'a1', 'https://e.example', 'Tex') $$, :'col'),
-  'un Editor salva, e lo stesso id su un''altra fonte è un altro annuncio');
+  'lo stesso id su un''altra fonte è un altro annuncio');
 
-select tests.authenticate_as(:'visualizza');
-select is((select count(*)::int from public.offerte_preferite), 2, 'il Visualizzatore vede le preferite');
+select tests.authenticate_as(:'editor');
+select is((select count(*)::int from public.offerte_preferite), 0,
+  'un Editor della Collezione non vede le preferite');
+select is(
+  (select count(*)::int
+   from jsonb_array_elements(public.cambiamenti_da('0', 1000, array['offerte_preferite'])->'cambiamenti') c
+   where c->'riga' <> 'null'),
+  0, '... nemmeno sincronizzando');
 select throws_ok(format(
   $$ insert into public.offerte_preferite (collection_id, fonte, annuncio_id, link, titolo_cercato)
      values (%L, 'ebay', 'a2', 'https://e.example', 'Tex') $$, :'col'),
   '42501', null, '... non salva');
 select is(tests.affected('delete from public.offerte_preferite'), 0, '... non elimina');
-select is(tests.affected('update public.offerte_preferite set scaduta_il = now()'), 0,
-  '... e non registra una Scaduta');
+
+select tests.authenticate_as(:'visualizza');
+select is((select count(*)::int from public.offerte_preferite), 0, 'un Visualizzatore non le vede');
 
 select tests.authenticate_as(:'estraneo');
 select is((select count(*)::int from public.offerte_preferite), 0, 'un estraneo non le vede');
 
-select tests.authenticate_as(:'editor');
+select tests.authenticate_as(:'utente');
 select is(tests.affected($$ delete from public.offerte_preferite where fonte = 'shopify' $$), 1,
-  'un Editor elimina anche quelle altrui');
+  'il Proprietario le elimina');
 
 -- Audit: chi e quando, senza id né link dell'annuncio ------------------------------
 
@@ -170,6 +176,13 @@ select is(
 select public.importa_modalita_locale(:'payload'::jsonb, '00000000-0000-4000-8000-000000000016');
 select is((select count(*)::int from public.offerte_preferite where annuncio_id = 'z1'), 1,
   '... una volta sola anche ritentando');
+
+-- Trasferimento della Collezione ----------------------------------------------------
+
+select public.transfer_collection_ownership(:'col', :'editor');
+select tests.authenticate_as(:'editor');
+select is((select count(*)::int from public.offerte_preferite where collection_id = :'col'), 0,
+  'il nuovo Proprietario non trova le preferite del precedente');
 
 select * from finish();
 rollback;
