@@ -186,6 +186,11 @@ class OffertePreferiteRepository {
     _db.offertePreferiteTable,
   )..where((p) => _e(p, annuncio))).go();
 
+  /// Quando una fonte si chiude (§37.8). Restituisce quante ne ha eliminate.
+  Future<int> eliminaFonte(FonteOfferte fonte) => (_db.delete(
+    _db.offertePreferiteTable,
+  )..where((p) => p.fonte.equalsValue(fonte))).go();
+
   static Expression<bool> _e(
     $OffertePreferiteTableTable p,
     ChiaveAnnuncio annuncio,

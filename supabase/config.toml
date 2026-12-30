@@ -423,3 +423,7 @@ verify_jwt = false
 # Risponde senza account (ADR-0009): si difende con i limiti della funzione.
 [functions.offerte-ebay]
 verify_jwt = false
+
+# La chiama eBay, senza account: non legge e non conserva nulla.
+[functions.ebay-cancellazione-account]
+verify_jwt = false

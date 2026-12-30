@@ -175,7 +175,48 @@ void main() {
     expect(limite.attesa, const Duration(seconds: 3));
   });
 
+  test('solo "fonte chiusa" fa eliminare le preferite', () async {
+    final chiusa = _Funzione((_) => (410, {'errore': 'fonte_chiusa'})).client;
+    await expectLater(
+      chiusa.cerca(_cercato),
+      throwsA(isA<FonteChiusaException>()),
+    );
+    for (final (stato, corpo) in [
+      (503, {'errore': 'ebay_spento'}),
+      (410, null),
+      (404, {'message': 'Function not found'}),
+    ]) {
+      final altro = _Funzione((_) => (stato, corpo)).client;
+      for (final chiama in [
+        () => altro.cerca(_cercato),
+        () => altro.rileggi(['a']),
+      ]) {
+        await expectLater(
+          chiama(),
+          throwsA(
+            allOf(
+              isA<FonteOfferteException>(),
+              isNot(isA<FonteChiusaException>()),
+            ),
+          ),
+        );
+      }
+    }
+  });
+
   group('rileggi', () {
+    test('chiusa a metà: vale anche se qualcuno è già riletto', () async {
+      final f = _Funzione(
+        (c) => c['id'] == 'a'
+            ? (200, {'stato': 'finito'})
+            : (410, {'errore': 'fonte_chiusa'}),
+      );
+      await expectLater(
+        f.client.rileggi(['a', 'b']),
+        throwsA(isA<FonteChiusaException>()),
+      );
+    });
+
     test('disponibile, esaurito, finito, non verificabile', () async {
       final f = _Funzione(
         (c) => switch (c['id']) {

@@ -72,12 +72,15 @@ class EbayClient implements FonteOfferteClient {
         try {
           final riletto = await _rileggi(id);
           if (riletto != null) riletti[id] = riletto;
+        } on FonteChiusaException catch (e) {
+          fermo = true;
+          guasto = e;
         } on _GuastoGenerale catch (e) {
           // Quota finita, eBay spento, rete assente: vale per tutti.
           fermo = true;
-          guasto = e;
+          if (guasto is! FonteChiusaException) guasto = e;
         } on FonteOfferteException catch (e) {
-          guasto = e;
+          guasto ??= e;
         }
       }
     }
@@ -85,7 +88,10 @@ class EbayClient implements FonteOfferteClient {
     await Future.wait([
       for (var i = 0; i < _rilettureInsieme; i++) leggi(),
     ]);
-    if (riletti.isEmpty && guasto != null) throw guasto!;
+    if (guasto case final e?
+        when riletti.isEmpty || e is FonteChiusaException) {
+      throw e;
+    }
     return riletti;
   }
 
@@ -126,6 +132,7 @@ class EbayClient implements FonteOfferteClient {
       throw _GuastoGenerale('HTTP ${risposta.statusCode}');
     }
     final codice = corpo['errore'];
+    if (codice == 'fonte_chiusa') throw FonteChiusaException(fonte);
     final messaggio = 'HTTP ${risposta.statusCode}, $codice';
     // Solo questi possono riguardare un singolo annuncio.
     throw codice == 'errore_ebay' || codice == 'richiesta_non_valida'

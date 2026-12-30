@@ -66,6 +66,7 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
             error: (errore, _) => [
               _Guasto(
                 fonte: widget.fonte,
+                chiusa: avvisoChiusa(errore),
                 quota: avvisoQuota(
                   widget.fonte,
                   errore,
@@ -273,12 +274,16 @@ class _Caricamento extends StatelessWidget {
 class _Guasto extends StatelessWidget {
   const _Guasto({
     required this.fonte,
+    required this.chiusa,
     required this.quota,
     required this.senzaRete,
     required this.onRiprova,
   });
 
   final FonteOfferte fonte;
+
+  /// L'avviso di fonte chiusa, `null` se il guasto è un altro.
+  final String? chiusa;
 
   /// L'avviso di quota esaurita, `null` se il guasto è un altro.
   final String? quota;
@@ -287,6 +292,7 @@ class _Guasto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (chiusa case final chiusa?) return AvvisoOfferta(chiusa);
     if (quota case final quota?) {
       return AvvisoOfferta('Limite giornaliero raggiunto: $quota');
     }

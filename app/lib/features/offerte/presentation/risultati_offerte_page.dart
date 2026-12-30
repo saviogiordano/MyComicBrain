@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
@@ -32,6 +33,7 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
   @override
   void initState() {
     super.initState();
+    ascoltaFonteChiusa(ref, context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _scartaVecchie();
@@ -138,7 +140,9 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
       final adesso = ref.read(orologioOfferteProvider)();
       final daRiprovare = [
         for (final MapEntry(:key, :value) in risposte.entries)
-          if (quotaEsauritaFino(value.error, adesso) == null) key,
+          if (quotaEsauritaFino(value.error, adesso) == null &&
+              value.error is! FonteChiusaException)
+            key,
       ];
       return [
         const SizedBox(height: AppSpacing.md),
@@ -149,7 +153,8 @@ class _RisultatiOffertePageState extends ConsumerState<RisultatiOffertePage> {
           righe: [
             if (senzaRete) 'Riprova quando torna la rete.',
             for (final MapEntry(:key, :value) in risposte.entries)
-              ?avvisoQuota(key, value.error, adesso),
+              ?avvisoChiusa(value.error) ??
+                  avvisoQuota(key, value.error, adesso),
           ],
           onRiprova: senzaRete || daRiprovare.isEmpty
               ? null

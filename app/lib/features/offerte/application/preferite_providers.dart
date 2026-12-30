@@ -174,6 +174,7 @@ class RicontrolloPreferiteNotifier
         .firstOrNull;
     final cambio = ref.read(tassiCambioClientProvider);
     final adesso = ref.read(orologioOfferteProvider);
+    final chiusa = ref.read(fonteChiusaProvider.notifier);
 
     final esiti = <ChiaveAnnuncio, EsitoRicontrollo>{};
     try {
@@ -201,6 +202,13 @@ class RicontrolloPreferiteNotifier
           null => EsitoIgnoto(adesso(), guasto: false),
         };
       }
+    } on FonteChiusaException {
+      // Le righe spariscono: non c'è un esito da mostrare.
+      _inCorso.removeAll([
+        for (final p in preferite) (fonte: p.fonte, id: p.annuncioId),
+      ]);
+      await chiusa.elimina(fonte);
+      return;
     } on Object catch (e) {
       debugPrint('[Offerte preferite] ${fonte.name}: ${e.runtimeType}');
       for (final p in preferite) {

@@ -392,6 +392,28 @@ void main() {
     expect(await db.select(db.offertePreferiteTable).get(), isEmpty);
   });
 
+  testWidgets('fonte chiusa: le sue preferite spariscono, con un avviso', (
+    tester,
+  ) async {
+    await salva('1');
+    await salva('2', numero: '2');
+    await salva('3', da: FonteOfferte.ebay);
+    fonte.rispondi = (_) async =>
+        throw const FonteChiusaException(FonteOfferte.shopify);
+    await avvia(tester);
+    expect(
+      find.textContaining('le 2 Offerte preferite di Shopify sono state'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Ho capito'));
+    await aspetta(tester);
+    expect(
+      (await db.select(db.offertePreferiteTable).get()).single.annuncioId,
+      '3',
+    );
+    expect(find.textContaining('Shopify non ha risposto'), findsNothing);
+  });
+
   group('"Ora in collezione"', () {
     late DriftComicsRepository catalogo;
     late String copia;

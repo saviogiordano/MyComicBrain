@@ -33,6 +33,7 @@ class _OffertePreferitePageState extends ConsumerState<OffertePreferitePage> {
   @override
   void initState() {
     super.initState();
+    ascoltaFonteChiusa(ref, context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(ricontrolloPreferiteProvider.notifier).scordaIgnoti();

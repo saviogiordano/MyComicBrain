@@ -395,6 +395,85 @@ void main() {
       expect(find.text('Apri su Shopify'), findsOneWidget);
     });
 
+    Future<void> salvaPreferita(FonteOfferte fonte) => db
+        .into(db.offertePreferiteTable)
+        .insert(
+          OffertePreferiteTableCompanion.insert(
+            fonte: fonte,
+            annuncioId: '1',
+            link: 'https://x.example',
+            titoloCercato: 'Zagor',
+            createdAt: adesso,
+          ),
+        );
+
+    testWidgets('fonte chiusa: elimina le sue preferite e avvisa una volta '
+        'sola', (tester) async {
+      await salvaPreferita(FonteOfferte.ebay);
+      await salvaPreferita(FonteOfferte.shopify);
+      final chiusa = ebay(
+        () async => throw const FonteChiusaException(FonteOfferte.ebay),
+      );
+      await cercaTex(
+        tester,
+        chiusa,
+        _FonteFinta((_) async => [_a('Tex 700', 5)]),
+      );
+      expect(find.text('eBay non è più disponibile'), findsOneWidget);
+      expect(
+        find.textContaining("l'Offerta preferita di eBay è stata eliminata"),
+        findsOneWidget,
+      );
+      final rimaste = await db.select(db.offertePreferiteTable).get();
+      expect(rimaste.single.fonte, FonteOfferte.shopify);
+
+      await tester.tap(find.text('Ho capito'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('eBay non è più disponibile in MyComicBrain.'),
+        findsOneWidget,
+      );
+      expect(find.text('Riprova'), findsNothing);
+      expect(find.text('Apri su Shopify'), findsOneWidget);
+
+      await tester.tap(find.text('Aggiorna'));
+      await tester.pumpAndSettle();
+      expect(chiusa.cercati, hasLength(2));
+      expect(find.text('Ho capito'), findsNothing);
+    });
+
+    testWidgets('fonte chiusa e l’altra guasta: si riprova solo l’altra', (
+      tester,
+    ) async {
+      final chiusa = ebay(
+        () async => throw const FonteChiusaException(FonteOfferte.ebay),
+      );
+      final altra = _FonteFinta((_) async => throw guasto);
+      await cercaTex(tester, chiusa, altra);
+      expect(
+        find.text('eBay non è più disponibile in MyComicBrain.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      expect((chiusa.cercati.length, altra.cercati.length), (1, 2));
+    });
+
+    testWidgets('eBay spento o guasto non elimina nulla', (tester) async {
+      await salvaPreferita(FonteOfferte.ebay);
+      await cercaTex(
+        tester,
+        ebay(
+          () async => throw const FonteOfferteException(
+            FonteOfferte.ebay,
+            'HTTP 503, ebay_spento',
+          ),
+        ),
+      );
+      expect(await db.select(db.offertePreferiteTable).get(), hasLength(1));
+      expect(find.text('Ho capito'), findsNothing);
+    });
+
     testWidgets('senza rete: lo dice, e al ritorno non riparte da sola', (
       tester,
     ) async {
