@@ -42,7 +42,7 @@ Un servizio esterno da cui l'app legge Offerte (oggi eBay e Shopify Global Catal
 _Avoid_: Provider (riguarda i servizi configurati dall'utente in Impostazioni, §12), negozio, venditore (è chi pubblica l'Offerta)
 
 **Offerta preferita**:
-Il riferimento a una singola Offerta che l'utente ha salvato per ritrovarla: quell'annuncio, per quel fumetto cercato. Prezzo, venditore e disponibilità sono sempre quelli attuali dell'annuncio, non quelli del salvataggio. Appartiene alla Collezione, che può avere una sola Offerta preferita per annuncio. È **scaduta** se l'annuncio è finito o non esiste più, **esaurita** se l'annuncio esiste ma non ha più pezzi disponibili. Una scaduta non si trasforma in una ricerca di altre Offerte per lo stesso fumetto. Resta anche quando il fumetto entra in collezione: l'app lo segnala, ma non sa se è stato comprato proprio da quell'annuncio.
+Il riferimento a una singola Offerta che l'utente ha salvato per ritrovarla: quell'annuncio, per quel fumetto cercato. Prezzo, venditore e disponibilità sono sempre quelli attuali dell'annuncio, non quelli del salvataggio. È personale: appartiene al solo utente che l'ha salvata, anche se la sua Collezione è condivisa, e ce n'è una sola per annuncio. È **scaduta** se l'annuncio è finito o non esiste più, **esaurita** se l'annuncio esiste ma non ha più pezzi disponibili. Una scaduta non si trasforma in una ricerca di altre Offerte per lo stesso fumetto. Resta anche quando il fumetto entra in collezione: l'app lo segnala, ma non sa se è stato comprato proprio da quell'annuncio.
 _Avoid_: wishlist (idea distinta, §29: il desiderio di avere un fumetto, a prescindere da un annuncio), Preferiti da solo (ambiguo: non sono fumetti preferiti)
 
 **Duplicato**:

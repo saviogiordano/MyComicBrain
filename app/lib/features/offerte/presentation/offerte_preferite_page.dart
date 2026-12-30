@@ -438,9 +438,7 @@ class _Riga extends ConsumerWidget {
           onApri: stato == _Stato.scaduta
               ? null
               : () => unawaited(_apri(context, ref, offerta?.annuncio)),
-          onElimina: ref.watch(puoModificarePreferiteProvider)
-              ? () => unawaited(_elimina(context, ref))
-              : null,
+          onElimina: () => unawaited(_elimina(context, ref)),
         ),
       ],
     );
@@ -531,12 +529,10 @@ class _Menu extends StatelessWidget {
   /// `null` per una Scaduta.
   final VoidCallback? onApri;
 
-  /// `null` per un Visualizzatore.
-  final VoidCallback? onElimina;
+  final VoidCallback onElimina;
 
   @override
   Widget build(BuildContext context) {
-    if (onApri == null && onElimina == null) return const SizedBox(width: 48);
     return PopupMenuButton<VoidCallback>(
       tooltip: 'Altre azioni',
       icon: Icon(Icons.more_horiz, color: AppColors.textSecondary),
@@ -544,11 +540,10 @@ class _Menu extends StatelessWidget {
       itemBuilder: (context) => [
         if (onApri case final apri?)
           PopupMenuItem(value: apri, child: Text('Apri su ${fonte.nome}')),
-        if (onElimina case final elimina?)
-          PopupMenuItem(
-            value: elimina,
-            child: const Text('Elimina dalle preferite'),
-          ),
+        PopupMenuItem(
+          value: onElimina,
+          child: const Text('Elimina dalle preferite'),
+        ),
       ],
     );
   }

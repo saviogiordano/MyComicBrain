@@ -50,11 +50,6 @@ final AutoDisposeStreamProvider<bool> telefonoSenzaReteProvider =
       yield* rete.cambiamenti.map((online) => !online);
     });
 
-/// Se l'utente può eliminare le preferite e registrarne una Scaduta (§17.2).
-/// L'app non conosce ancora i ruoli: finché non ci sono Collezioni condivise
-/// tutti sono Proprietari. Il server rifiuta comunque un Visualizzatore.
-final puoModificarePreferiteProvider = Provider<bool>((ref) => true);
-
 /// L'esito dell'ultimo ricontrollo di una preferita. Vive solo in memoria:
 /// contiene i dati dell'annuncio (ADR-0010).
 @immutable
@@ -241,7 +236,6 @@ class RicontrolloPreferiteNotifier
     List<OffertaPreferitaData> preferite,
     Map<ChiaveAnnuncio, EsitoRicontrollo> esiti,
   ) async {
-    if (!ref.read(puoModificarePreferiteProvider)) return;
     final repository = ref.read(offertePreferiteRepositoryProvider);
     for (final p in preferite) {
       final chiave = (fonte: p.fonte, id: p.annuncioId);

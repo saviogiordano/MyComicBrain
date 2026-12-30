@@ -1693,7 +1693,7 @@ Non esistono quindi variazione di prezzo dal salvataggio, ordine per prezzo o no
 
 **Salvataggio e legame con il fumetto**
 
-- Una sola preferita per annuncio in ogni Collezione: il cuore è già pieno in qualunque ricerca, e toccarlo di nuovo la toglie. Un lotto resta legato al primo fumetto con cui è stato salvato.
+- Una sola preferita per annuncio: il cuore è già pieno in qualunque ricerca, e toccarlo di nuovo la toglie. Un lotto resta legato al primo fumetto con cui è stato salvato.
 - Se l'Edizione o la Serie viene eliminata, la preferita resta e perde solo il collegamento. Finché il collegamento esiste, si mostra il nome attuale della Serie.
 
 **Ricontrollo**
@@ -1741,9 +1741,9 @@ Riferimento visivo: [prototipo](https://github.com/saviogiordano/MyComicBrain/bl
 
 Nei casi dubbi, nessuna etichetta.
 
-**Ruoli (§17.2).** Tutti possono cercare Offerte e aprire il sito. Proprietario ed Editor salvano ed eliminano tutte le preferite della Collezione, anche quelle altrui. Il Visualizzatore vede l'elenco, ma non salva né elimina; una Scaduta che scopre non viene registrata.
+**Personali.** Le preferite sono solo dell'utente che le salva: non si condividono, nemmeno in una Collezione condivisa (§17.2), dove Editor e Visualizzatore non le vedono. Se la proprietà della Collezione passa a un altro, si eliminano.
 
-**Dati fra dispositivi.** Le preferite appartengono alla Collezione e si sincronizzano (§18, [ADR-0008](adr/0008-replica-locale-e-sincronizzazione.md)), limitatamente ai dati conservati; lo stesso annuncio salvato offline da due dispositivi ne lascia una sola. Si importano dalla Modalità locale (§17.4) senza doppioni. Sono escluse da importazione ed esportazione su file (§16), che ha una riga per Copia.
+**Dati fra dispositivi.** Le preferite si sincronizzano fra i dispositivi dell'utente (§18, [ADR-0008](adr/0008-replica-locale-e-sincronizzazione.md)), limitatamente ai dati conservati; lo stesso annuncio salvato offline da due dispositivi ne lascia una sola. Si importano dalla Modalità locale (§17.4) senza doppioni. Sono escluse da importazione ed esportazione su file (§16), che ha una riga per Copia.
 
 ## 37.8 Condizioni, privacy e obblighi verso le fonti
 

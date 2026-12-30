@@ -110,4 +110,5 @@ Scostamenti emersi durante l'implementazione (mappa [#165](https://github.com/sa
   - **Doppioni**: lo stesso annuncio salvato da due device segue la regola delle chiavi naturali, ma non compare fra le modifiche scartate: per l'utente non si è perso nulla.
   - **Collegamenti**: Edizione e Serie si staccano (`on delete set null`). Anche "Scarta" di un padre mai arrivato al server li azzera, pure nelle voci in sospeso, che altrimenti verrebbero rifiutate per sempre; vale anche per le Edizioni di una Serie.
   - **Audit**: solo chi, che cosa e quando, senza `diff`. ID e link di un annuncio devono sparire con la preferita (ADR-0010).
+  - **Personali**: le legge e le modifica solo il Proprietario della Collezione, non gli altri membri (migrazione `20261230100000_offerte_preferite_personali.sql`). Il trasferimento di proprietà le elimina.
   - **Ordine di rilascio**: prima la migrazione, poi l'app. Contro un server non aggiornato il pull fallisce.
