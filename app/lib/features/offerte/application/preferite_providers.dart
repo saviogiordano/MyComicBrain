@@ -9,6 +9,7 @@ import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/data/sincronizzazione/motore_sincronizzazione.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
+import 'package:mycomicbrain/core/domain/offerte/in_collezione.dart';
 import 'package:mycomicbrain/core/domain/offerte/risultati_fonte.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
 
@@ -21,6 +22,24 @@ final AutoDisposeStreamProvider<List<PreferitaInElenco>>
 elencoPreferiteProvider = StreamProvider.autoDispose<List<PreferitaInElenco>>(
   (ref) => ref.watch(offertePreferiteRepositoryProvider).watchElenco(),
 );
+
+final AutoDisposeStreamProvider<List<EdizionePosseduta>> _posseduteProvider =
+    StreamProvider.autoDispose<List<EdizionePosseduta>>(
+      (ref) => ref.watch(offertePreferiteRepositoryProvider).watchPossedute(),
+    );
+
+/// Gli id delle preferite il cui fumetto è entrato in collezione dopo il
+/// salvataggio (§37.7). Solo dati nostri: vale anche senza rete.
+final AutoDisposeProvider<Set<String>> preferiteInCollezioneProvider =
+    Provider.autoDispose<Set<String>>((ref) {
+      final preferite = ref.watch(elencoPreferiteProvider).valueOrNull;
+      final possedute = ref.watch(_posseduteProvider).valueOrNull;
+      if (preferite == null || possedute == null) return const {};
+      return {
+        for (final p in preferite)
+          if (oraInCollezione(p.dati, possedute)) p.dati.id,
+      };
+    });
 
 /// Se il telefono è senza rete. Diverso da `senzaReteProvider`, che riguarda
 /// la Sincronizzazione ed è sempre falso in Modalità locale.

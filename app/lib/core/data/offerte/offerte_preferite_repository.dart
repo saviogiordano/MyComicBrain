@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:mycomicbrain/core/data/database.dart';
+import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
+import 'package:mycomicbrain/core/domain/offerte/in_collezione.dart';
 import 'package:mycomicbrain/core/domain/offerte/testo_annuncio.dart';
 
 /// Che cosa identifica un annuncio, in qualunque ricerca ricompaia.
@@ -43,6 +45,49 @@ class OffertePreferiteRepository {
     return (_db.selectOnly(t)..addColumns([salvate, scadute]))
         .map((r) => (salvate: r.read(salvate)!, scadute: r.read(scadute)!))
         .watchSingle();
+  }
+
+  /// Le Edizioni in collezione, per sapere quali preferite ci sono entrate.
+  Stream<List<EdizionePosseduta>> watchPossedute() {
+    final (copie, edizioni, opere, serie) = (
+      _db.copie,
+      _db.edizioni,
+      _db.opere,
+      _db.serieTable,
+    );
+    final ultimaCopia = copie.createdAt.max();
+    final query =
+        _db.select(edizioni).join([
+            innerJoin(
+              copie,
+              copie.edizioneId.equalsExp(edizioni.id),
+              useColumns: false,
+            ),
+            innerJoin(opere, opere.id.equalsExp(edizioni.operaId)),
+            leftOuterJoin(serie, serie.id.equalsExp(edizioni.serieId)),
+          ])
+          ..addColumns([ultimaCopia])
+          ..where(
+            copie.status.isInValues([
+              StatoCopia.posseduta,
+              StatoCopia.prestata,
+            ]),
+          )
+          ..groupBy([edizioni.id]);
+    return query.map((r) {
+      final edizione = r.readTable(edizioni);
+      return EdizionePosseduta(
+        id: edizione.id,
+        titolo: r.readTable(opere).title,
+        ultimaCopia: r.read(ultimaCopia)!,
+        serieId: edizione.serieId,
+        serie: r.readTableOrNull(serie)?.name,
+        numero: edizione.issueNumber,
+        etichettaNumero: edizione.issueNumberLabel,
+        volume: edizione.volume,
+        lingua: edizione.language,
+      );
+    }).watch();
   }
 
   /// Per titolo, poi per fonte e per numero, senza numero in testa.

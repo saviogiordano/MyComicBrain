@@ -98,7 +98,7 @@ class FumettoCercato {
   /// Dalla Scheda: Serie + numero, oppure il titolo se l'Edizione non è in
   /// una Serie.
   factory FumettoCercato.daEdizione(EdizioneDettaglio edizione) {
-    final etichetta = _Etichetta.leggi(edizione.issueNumberLabel);
+    final etichetta = EtichettaNumero.leggi(edizione.issueNumberLabel);
     final base = edizione.serieName ?? edizione.titolo;
     final numero = etichetta.numero ?? edizione.issueNumber?.toString();
     final dichiarato = TipoStampa.daTesto(edizione.printingType);
@@ -210,15 +210,17 @@ class FumettoCercato {
 
 /// `Edizioni.issueNumberLabel` scomposta: "42 Variant" è il 42 in versione
 /// variant, "Annual 1" è il numero 1 di un'altra testata.
-class _Etichetta {
-  const _Etichetta(this.numero, this.parole, this.tipoStampa);
+class EtichettaNumero {
+  const EtichettaNumero(this.numero, this.parole, this.tipoStampa);
 
-  factory _Etichetta.leggi(String? etichetta) {
+  factory EtichettaNumero.leggi(String? etichetta) {
     final pulita = numeroPulito(etichetta);
-    if (pulita == null) return const _Etichetta(null, [], TipoStampa.originale);
+    if (pulita == null) {
+      return const EtichettaNumero(null, [], TipoStampa.originale);
+    }
     final numero = RegExp(r'\d+(?:\.\d+)?').firstMatch(pulita)?[0];
     final tipo = TipoStampa.daTesto(pulita);
-    return _Etichetta(numero, [
+    return EtichettaNumero(numero, [
       if (tipo == TipoStampa.originale)
         for (final m in RegExp(r'\p{L}{2,}', unicode: true).allMatches(pulita))
           m[0]!,
