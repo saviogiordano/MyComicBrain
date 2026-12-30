@@ -132,7 +132,11 @@ class ShopifyCatalogClient implements FonteOfferteClient {
       throw _errore('chiamata non riuscita (${e.runtimeType})');
     }
     if (risposta.statusCode != 200) {
-      throw _errore('HTTP ${risposta.statusCode}');
+      throw FonteOfferteException(
+        fonte,
+        'HTTP ${risposta.statusCode}',
+        attesa: _attesa(risposta),
+      );
     }
     try {
       final corpo =
@@ -149,6 +153,18 @@ class ShopifyCatalogClient implements FonteOfferteClient {
     } on Object {
       throw _errore('risposta in un formato inatteso');
     }
+  }
+
+  /// Oltre circa una richiesta al secondo Shopify risponde 429 e dice quanti
+  /// secondi aspettare.
+  Duration? _attesa(http.Response risposta) {
+    if (risposta.statusCode != 429) return null;
+    final secondi = int.tryParse(
+      risposta.headers['retry-after'] ??
+          RegExp(r'"retry_after"\s*:\s*(\d+)').firstMatch(risposta.body)?[1] ??
+          '',
+    );
+    return secondi == null ? null : Duration(seconds: secondi);
   }
 
   /// `null` se mancano i dati per mostrarlo: un prodotto malformato non deve

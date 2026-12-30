@@ -17,8 +17,10 @@ import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
 import 'package:mycomicbrain/core/domain/offerte/tassi_cambio.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
+import 'package:mycomicbrain/features/offerte/application/preferite_providers.dart';
 import 'package:mycomicbrain/features/offerte/presentation/cerca_offerte_sezione.dart';
 import 'package:mycomicbrain/features/offerte/presentation/risultati_offerte_page.dart';
+import 'package:mycomicbrain/features/offerte/presentation/stato_fonti.dart';
 
 class _FonteFinta implements FonteOfferteClient {
   _FonteFinta(this.onCerca, {this.fonte = FonteOfferte.shopify});
@@ -76,6 +78,8 @@ void main() {
   late List<Uri> aperti;
   late SettingsRepository impostazioni;
   late AppDatabase db;
+  late DateTime adesso;
+  late StreamController<bool> senzaRete;
   var apre = true;
 
   setUp(() async {
@@ -95,6 +99,9 @@ void main() {
     );
     tassi = _Tassi();
     aperti = [];
+    adesso = DateTime(2026, 12, 30, 7);
+    senzaRete = StreamController.broadcast();
+    addTearDown(senzaRete.close);
     apre = true;
   });
 
@@ -127,6 +134,8 @@ void main() {
           settingsRepositoryProvider.overrideWithValue(impostazioni),
           fontiOfferteProvider.overrideWithValue([fonte, ?altra]),
           tassiCambioClientProvider.overrideWithValue(tassi),
+          orologioOfferteProvider.overrideWithValue(() => adesso),
+          telefonoSenzaReteProvider.overrideWith((ref) => senzaRete.stream),
           apriSitoProvider.overrideWithValue((link) async {
             aperti.add(link);
             return apre;
@@ -337,6 +346,223 @@ void main() {
     });
   });
 
+  group('Stati ed errori', () {
+    const guasto = FonteOfferteException(FonteOfferte.shopify, 'HTTP 503');
+    const nonRiesco = 'Non riesco a cercare Offerte in questo momento.';
+    FonteOfferteException quota() => FonteOfferteException(
+      FonteOfferte.ebay,
+      'HTTP 429',
+      riprendeAlle: DateTime(2026, 12, 30, 9),
+    );
+    _FonteFinta ebay(Future<List<Annuncio>> Function() rispondi) =>
+        _FonteFinta((_) => rispondi(), fonte: FonteOfferte.ebay);
+
+    testWidgets('quota esaurita: dice quando torna, senza "Riprova"', (
+      tester,
+    ) async {
+      await cercaTex(
+        tester,
+        ebay(() async => throw quota()),
+        _FonteFinta((_) async => [_a('Tex 700', 5)]),
+      );
+      expect(
+        find.text(
+          'Limite giornaliero raggiunto: eBay torna disponibile alle 9:00.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Riprova'), findsNothing);
+      expect(find.text('Apri su Shopify'), findsOneWidget);
+      expect(find.text('Modifica ricerca'), findsOneWidget);
+    });
+
+    testWidgets('falliscono tutte: un messaggio, e si riprova solo chi può', (
+      tester,
+    ) async {
+      final prima = ebay(() async => throw quota());
+      final seconda = _FonteFinta((_) async => throw guasto);
+      await cercaTex(tester, prima, seconda);
+      expect(find.text(nonRiesco), findsOneWidget);
+      expect(find.text('eBay torna disponibile alle 9:00.'), findsOneWidget);
+      expect(find.textContaining('non ha risposto'), findsNothing);
+      expect(find.text('Modifica ricerca'), findsNothing);
+
+      seconda.onCerca = (_) async => [_a('Tex 700', 5)];
+      await tester.tap(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      expect((prima.cercati.length, seconda.cercati.length), (1, 2));
+      expect(find.text(nonRiesco), findsNothing);
+      expect(find.text('Apri su Shopify'), findsOneWidget);
+    });
+
+    testWidgets('senza rete: lo dice, e al ritorno non riparte da sola', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta((_) async => throw guasto);
+      await cercaTex(tester, fonte);
+      senzaRete.add(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Connessione assente'), findsOneWidget);
+      expect(find.text('Riprova'), findsNothing);
+      expect(find.text('Aggiorna'), findsNothing);
+      expect(find.text('Cerca anche su'), findsNothing);
+
+      senzaRete.add(false);
+      await tester.pumpAndSettle();
+      expect(fonte.cercati, hasLength(1));
+      expect(find.text('Riprova'), findsOneWidget);
+    });
+
+    testWidgets('"Nessuna Offerta trovata" solo se hanno risposto tutte', (
+      tester,
+    ) async {
+      var guasta = true;
+      await cercaTex(
+        tester,
+        ebay(() async => guasta ? throw guasto : []),
+        _FonteFinta((_) async => []),
+      );
+      expect(find.text('Nessuna Offerta trovata.'), findsNothing);
+      expect(find.text('Nessuna Offerta su Shopify.'), findsOneWidget);
+      expect(find.textContaining('eBay non ha risposto'), findsOneWidget);
+
+      guasta = false;
+      await tester.tap(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nessuna Offerta trovata.'), findsOneWidget);
+      expect(find.text('Nessuna Offerta su Shopify.'), findsNothing);
+    });
+
+    testWidgets('se la fonte chiede pochi secondi ritenta una volta sola', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta(
+        (_) async => throw const FonteOfferteException(
+          FonteOfferte.shopify,
+          'HTTP 429',
+          attesa: Duration(seconds: 2),
+        ),
+      );
+      await cercaTex(tester, fonte);
+      expect(find.text(nonRiesco), findsOneWidget);
+      expect(fonte.cercati, hasLength(2));
+    });
+
+    testWidgets('se chiede di più non aspetta', (tester) async {
+      final fonte = _FonteFinta(
+        (_) async => throw const FonteOfferteException(
+          FonteOfferte.shopify,
+          'HTTP 429',
+          attesa: Duration(minutes: 3),
+        ),
+      );
+      await cercaTex(tester, fonte);
+      expect(fonte.cercati, hasLength(1));
+    });
+
+    testWidgets('dopo 15 secondi smette di aspettare', (tester) async {
+      await avvia(tester, _FonteFinta((_) => Completer<Never>().future));
+      await tester.enterText(find.byType(TextField).at(0), 'Tex');
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 14));
+      expect(find.text('Cerco su Shopify…'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.text(nonRiesco), findsOneWidget);
+    });
+
+    Future<void> riapri(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('la stessa ricerca riusa i risultati per 10 minuti', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta((_) async => [_a('Tex 700', 5)]);
+      await cercaTex(tester, fonte);
+      adesso = adesso.add(const Duration(minutes: 9));
+      senzaRete.add(true);
+      await riapri(tester);
+      expect(find.text('La migliore'), findsOneWidget);
+      expect(fonte.cercati, hasLength(1));
+
+      // Vale l'orologio, anche se il timer è rimasto indietro.
+      adesso = adesso.add(const Duration(minutes: 1));
+      await riapri(tester);
+      expect(fonte.cercati, hasLength(2));
+    });
+
+    testWidgets('passati 10 minuti la memoria si libera', (tester) async {
+      final fonte = _FonteFinta((_) async => [_a('Tex 700', 5)]);
+      await cercaTex(tester, fonte);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pump(validitaRisposta);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pumpAndSettle();
+      expect(fonte.cercati, hasLength(2));
+    });
+
+    testWidgets('un errore non si conserva', (tester) async {
+      final fonte = _FonteFinta((_) async => throw guasto);
+      await cercaTex(tester, fonte);
+      await riapri(tester);
+      expect(fonte.cercati, hasLength(2));
+    });
+  });
+
+  group('"Cerca anche su"', () {
+    testWidgets('apre il sito con la ricerca; in primo piano senza Offerte', (
+      tester,
+    ) async {
+      final fonte = _FonteFinta((_) async => [_a('Tex 700', 5)]);
+      await cercaTex(tester, fonte);
+      expect(find.widgetWithText(OutlinedButton, 'Vinted'), findsOneWidget);
+      await tester.tap(find.text('Vinted'));
+      await tester.tap(find.text('Subito'));
+      await tester.pumpAndSettle();
+      expect(
+        [for (final l in aperti) '$l'],
+        [
+          'https://www.vinted.it/catalog?search_text=Tex+700',
+          'https://www.subito.it/annunci-italia/vendita/usato/?q=Tex+700',
+        ],
+      );
+
+      // I filtri nascondono l'unica Offerta.
+      await tester.tap(find.widgetWithText(AppChip, 'Usato'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Vinted'), findsOneWidget);
+    });
+
+    testWidgets('funziona anche senza condizioni accettate', (tester) async {
+      await impostazioni.impostaAccettazioneOfferte(null);
+      final fonte = _FonteFinta((_) async => []);
+      await cercaTex(tester, fonte);
+      await tester.tap(find.text('Non ora'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Subito'));
+      await tester.pumpAndSettle();
+      expect(aperti, hasLength(1));
+      expect(fonte.cercati, isEmpty);
+    });
+  });
+
+  test('l’ora di ripristino è nel fuso dell’utente', () {
+    final adesso = DateTime(2026, 12, 30, 10);
+    expect(quandoRiprende(DateTime(2026, 12, 30, 18, 5), adesso), 'alle 18:05');
+    expect(
+      quandoRiprende(DateTime(2026, 12, 31, 9).toUtc(), adesso),
+      'domani alle 9:00',
+    );
+    expect(quandoRiprende(DateTime(2027, 1, 2, 9), adesso), 'il 2/1 alle 9:00');
+  });
+
   testWidgets('senza titolo non cerca', (tester) async {
     final fonte = _FonteFinta((_) async => []);
     await avvia(tester, fonte);
@@ -527,7 +753,10 @@ void main() {
       const FonteOfferteException(FonteOfferte.shopify, 'prova'),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Shopify non ha risposto'), findsOneWidget);
+    expect(
+      find.text('Non riesco a cercare Offerte in questo momento.'),
+      findsOneWidget,
+    );
 
     risposta = Completer()..complete([_a('Tex', 5)]);
     await tester.tap(find.text('Riprova'));

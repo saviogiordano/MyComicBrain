@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,7 @@ import 'package:mycomicbrain/features/offerte/application/preferite_providers.da
 import 'package:mycomicbrain/features/offerte/presentation/condizioni_offerte_sheet.dart';
 import 'package:mycomicbrain/features/offerte/presentation/dettagli_annuncio.dart';
 import 'package:mycomicbrain/features/offerte/presentation/formato_prezzo.dart';
+import 'package:mycomicbrain/features/offerte/presentation/stato_fonti.dart';
 
 /// L'elenco delle Offerte preferite (§37.7): un blocco per Serie, dentro un
 /// riquadro per fonte. Ogni riga chiede il proprio ricontrollo quando
@@ -88,14 +90,16 @@ class _Elenco extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rileggibili = !senzaRete && accettate;
+    final adesso = ref.read(orologioOfferteProvider)();
     final guaste = !rileggibili
-        ? const <FonteOfferte>{}
+        ? const <FonteOfferte, DateTime?>{}
         : ref
               .watch(
                 ricontrolloPreferiteProvider.select(
-                  (esiti) => _Insieme({
+                  (esiti) => _Guaste({
                     for (final MapEntry(:key, :value) in esiti.entries)
-                      if (value case EsitoIgnoto(guasto: true)) key.fonte,
+                      if (value case EsitoIgnoto(guasto: true, :final errore))
+                        key.fonte: quotaEsauritaFino(errore, adesso),
                   }),
                 ),
               )
@@ -116,16 +120,23 @@ class _Elenco extends ConsumerWidget {
           onAzione: () =>
               unawaited(mostraCondizioniOfferte(context, perCercare: true)),
         ),
-      for (final fonte in guaste)
-        () => _Riquadro(
-          testo:
-              '${fonte.nome} non ha risposto. Gli annunci si aprono lo '
-              'stesso.',
-          azione: 'Riprova',
-          onAzione: ref
-              .read(ricontrolloPreferiteProvider.notifier)
-              .scordaIgnoti,
-        ),
+      for (final MapEntry(key: fonte, value: riprende) in guaste.entries)
+        () => riprende != null
+            ? _Riquadro(
+                testo:
+                    '${fonte.nome} torna disponibile '
+                    '${quandoRiprende(riprende, adesso)}. Gli annunci si '
+                    'aprono lo stesso.',
+              )
+            : _Riquadro(
+                testo:
+                    '${fonte.nome} non ha risposto. Gli annunci si aprono lo '
+                    'stesso.',
+                azione: 'Riprova',
+                onAzione: ref
+                    .read(ricontrolloPreferiteProvider.notifier)
+                    .scordaIgnoti,
+              ),
       if (rileggibili &&
           preferite.any(
             (p) =>
@@ -179,21 +190,20 @@ class _Elenco extends ConsumerWidget {
       _stessoTitolo(a, b) && a.dati.fonte == b.dati.fonte;
 }
 
-/// Un insieme confrontato per contenuto, per `select`.
+/// Le fonti che non hanno risposto, con l'ora in cui tornano se la quota è
+/// esaurita. Confrontate per contenuto, per `select`.
 @immutable
-class _Insieme {
-  const _Insieme(this.valori);
+class _Guaste {
+  const _Guaste(this.valori);
 
-  final Set<FonteOfferte> valori;
+  final Map<FonteOfferte, DateTime?> valori;
 
   @override
   bool operator ==(Object other) =>
-      other is _Insieme &&
-      other.valori.length == valori.length &&
-      other.valori.containsAll(valori);
+      other is _Guaste && mapEquals(other.valori, valori);
 
   @override
-  int get hashCode => Object.hashAllUnordered(valori);
+  int get hashCode => Object.hashAllUnordered(valori.keys);
 }
 
 class _Titolo extends StatelessWidget {

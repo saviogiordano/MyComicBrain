@@ -10,6 +10,7 @@ import 'package:mycomicbrain/core/domain/offerte/risultati_fonte.dart';
 import 'package:mycomicbrain/features/offerte/application/offerte_providers.dart';
 import 'package:mycomicbrain/features/offerte/presentation/dettagli_annuncio.dart';
 import 'package:mycomicbrain/features/offerte/presentation/formato_prezzo.dart';
+import 'package:mycomicbrain/features/offerte/presentation/stato_fonti.dart';
 
 /// Il riquadro di una fonte (§37.5): chiuso mostra solo la migliore, il
 /// resto a richiesta.
@@ -18,11 +19,13 @@ class RiquadroFonte extends ConsumerStatefulWidget {
     required this.fonte,
     required this.cercato,
     required this.filtri,
+    required this.senzaRete,
     required this.onApri,
     super.key,
   });
 
   final FonteOfferte fonte;
+  final bool senzaRete;
   final FumettoCercato cercato;
   final FiltriOfferte filtri;
   final ValueChanged<Annuncio> onApri;
@@ -60,9 +63,15 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
             // prezzo vecchio non deve sembrare appena riletto.
             skipLoadingOnRefresh: false,
             loading: () => [_Caricamento(fonte: widget.fonte)],
-            error: (_, _) => [
+            error: (errore, _) => [
               _Guasto(
                 fonte: widget.fonte,
+                quota: avvisoQuota(
+                  widget.fonte,
+                  errore,
+                  ref.read(orologioOfferteProvider)(),
+                ),
+                senzaRete: widget.senzaRete,
                 onRiprova: () => ref.invalidate(provider),
               ),
             ],
@@ -205,7 +214,8 @@ class _RiquadroFonteState extends ConsumerState<RiquadroFonte> {
           : '';
       testo = 'I filtri nascondono $conteggio$perche.';
     } else if (risultati.scartati.isEmpty && risultati.daVerificare.isEmpty) {
-      testo = 'Nessuna Offerta trovata.';
+      // "Nessuna Offerta trovata" lo dice la pagina, se vale per tutte.
+      testo = 'Nessuna Offerta su ${widget.fonte.nome}.';
     } else {
       testo = 'Nessuna Offerta corrisponde a ${widget.cercato.testoEbay}.';
     }
@@ -261,13 +271,26 @@ class _Caricamento extends StatelessWidget {
 }
 
 class _Guasto extends StatelessWidget {
-  const _Guasto({required this.fonte, required this.onRiprova});
+  const _Guasto({
+    required this.fonte,
+    required this.quota,
+    required this.senzaRete,
+    required this.onRiprova,
+  });
 
   final FonteOfferte fonte;
+
+  /// L'avviso di quota esaurita, `null` se il guasto è un altro.
+  final String? quota;
+  final bool senzaRete;
   final VoidCallback onRiprova;
 
   @override
   Widget build(BuildContext context) {
+    if (quota case final quota?) {
+      return AvvisoOfferta('Limite giornaliero raggiunto: $quota');
+    }
+    if (senzaRete) return const AvvisoOfferta('Connessione assente.');
     return Row(
       children: [
         Expanded(

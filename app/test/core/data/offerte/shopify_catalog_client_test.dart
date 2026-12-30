@@ -65,6 +65,26 @@ Future<Annuncio> _uno(Map<String, Object?> prodotto) async =>
     (await _client(_risposta([prodotto])).cerca(_cercato)).single;
 
 void main() {
+  test('429: riporta i secondi chiesti, nel corpo o nell’intestazione', () {
+    Matcher attesa(Duration? d) => throwsA(
+      isA<FonteOfferteException>().having((e) => e.attesa, 'attesa', d),
+    );
+    const corpo = '{"error":{"data":{"retry_after": 1}}}';
+    expect(
+      _client(corpo, stato: 429).cerca(_cercato),
+      attesa(const Duration(seconds: 1)),
+    );
+    expect(
+      ShopifyCatalogClient(
+        httpClient: MockClient(
+          (_) async => http.Response('', 429, headers: {'retry-after': '2'}),
+        ),
+      ).cerca(_cercato),
+      attesa(const Duration(seconds: 2)),
+    );
+    expect(_client(corpo, stato: 503).cerca(_cercato), attesa(null));
+  });
+
   test('chiede consegna in Italia, euro e il testo per Shopify', () async {
     late http.Request richiesta;
     await ShopifyCatalogClient(
