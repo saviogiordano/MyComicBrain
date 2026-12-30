@@ -81,6 +81,34 @@ final AutoDisposeStreamProvider<Set<ChiaveAnnuncio>> annunciSalvatiProvider =
           ref.watch(offertePreferiteRepositoryProvider).watchAnnunciSalvati(),
     );
 
+/// Le preferite eliminate perché la loro fonte si è chiusa.
+typedef FonteChiusa = ({FonteOfferte fonte, int eliminate});
+
+/// Alla risposta "fonte chiusa" elimina le preferite di quella fonte (§37.8).
+/// Lo stato è l'avviso ancora da mostrare: `null` se non c'è.
+class FonteChiusaNotifier extends Notifier<FonteChiusa?> {
+  @override
+  FonteChiusa? build() => null;
+
+  Future<void> elimina(FonteOfferte fonte) async {
+    final eliminate = await ref
+        .read(offertePreferiteRepositoryProvider)
+        .eliminaFonte(fonte);
+    if (eliminate > 0) state = (fonte: fonte, eliminate: eliminate);
+  }
+
+  /// L'avviso si mostra una volta sola, dalla prima schermata che lo prende.
+  FonteChiusa? prendi() {
+    final avviso = state;
+    if (avviso != null) state = null;
+    return avviso;
+  }
+}
+
+final fonteChiusaProvider = NotifierProvider<FonteChiusaNotifier, FonteChiusa?>(
+  FonteChiusaNotifier.new,
+);
+
 /// Ciò che una fonte ha risposto, prima di ordine e filtri. I tassi servono
 /// solo se c'è una valuta diversa dall'euro.
 typedef RispostaFonte = ({
@@ -140,12 +168,14 @@ rispostaFonteProvider = FutureProvider.autoDispose
           .watch(fontiOfferteProvider)
           .firstWhere((c) => c.fonte == richiesta.fonte);
       final cambio = ref.watch(tassiCambioClientProvider);
+      final chiusa = ref.read(fonteChiusaProvider.notifier);
 
       final List<Annuncio> annunci;
       try {
         annunci = await _cerca(client, richiesta.cercato);
       } on FonteOfferteException catch (e) {
         debugPrint('[Offerte] $e');
+        if (e is FonteChiusaException) await chiusa.elimina(e.fonte);
         rethrow;
       }
       final servonoTassi = annunci.any(

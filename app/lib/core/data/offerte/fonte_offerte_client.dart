@@ -37,6 +37,12 @@ class AnnuncioFinito extends AnnuncioRiletto {
   const AnnuncioFinito();
 }
 
+/// La fonte non si può più usare: le sue Offerte preferite vanno eliminate
+/// (§37.8). Una fonte spenta per un po' è un guasto come gli altri.
+class FonteChiusaException extends FonteOfferteException {
+  const FonteChiusaException(FonteOfferte fonte) : super(fonte, 'chiusa');
+}
+
 class FonteOfferteException implements Exception {
   const FonteOfferteException(
     this.fonte,
