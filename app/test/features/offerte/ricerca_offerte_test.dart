@@ -21,13 +21,13 @@ import 'package:mycomicbrain/features/offerte/presentation/cerca_offerte_sezione
 import 'package:mycomicbrain/features/offerte/presentation/risultati_offerte_page.dart';
 
 class _FonteFinta implements FonteOfferteClient {
-  _FonteFinta(this.onCerca);
+  _FonteFinta(this.onCerca, {this.fonte = FonteOfferte.shopify});
 
   Future<List<Annuncio>> Function(FumettoCercato) onCerca;
   final cercati = <FumettoCercato>[];
 
   @override
-  FonteOfferte get fonte => FonteOfferte.shopify;
+  final FonteOfferte fonte;
 
   @override
   Future<List<Annuncio>> cerca(FumettoCercato cercato) {
@@ -56,8 +56,10 @@ Annuncio _a(
   double? sped = 0,
   String valuta = 'EUR',
   StatoArticolo? stato,
+  FonteOfferte fonte = FonteOfferte.shopify,
+  String? paese,
 }) => Annuncio(
-  fonte: FonteOfferte.shopify,
+  fonte: fonte,
   id: titolo,
   link: Uri.parse('https://negozio.example/${Uri.encodeComponent(titolo)}'),
   titolo: titolo,
@@ -66,6 +68,7 @@ Annuncio _a(
   spedizione: sped,
   venditore: 'Negozio',
   statoArticolo: stato,
+  paese: paese,
 );
 
 void main() {
@@ -95,7 +98,11 @@ void main() {
     apre = true;
   });
 
-  Future<void> avvia(WidgetTester tester, _FonteFinta fonte) async {
+  Future<void> avvia(
+    WidgetTester tester,
+    _FonteFinta fonte, [
+    _FonteFinta? altra,
+  ]) async {
     tester.view
       ..physicalSize = const Size(1200, 3000)
       ..devicePixelRatio = 3;
@@ -118,7 +125,7 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           settingsRepositoryProvider.overrideWithValue(impostazioni),
-          fontiOfferteProvider.overrideWithValue([fonte]),
+          fontiOfferteProvider.overrideWithValue([fonte, ?altra]),
           tassiCambioClientProvider.overrideWithValue(tassi),
           apriSitoProvider.overrideWithValue((link) async {
             aperti.add(link);
@@ -131,8 +138,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> cercaTex(WidgetTester tester, _FonteFinta fonte) async {
-    await avvia(tester, fonte);
+  Future<void> cercaTex(
+    WidgetTester tester,
+    _FonteFinta fonte, [
+    _FonteFinta? altra,
+  ]) async {
+    await avvia(tester, fonte, altra);
     await tester.enterText(find.byType(TextField).at(0), 'Tex');
     await tester.enterText(find.byType(TextField).at(1), '700');
     await tester.tap(find.text('Cerca Offerte'));
@@ -231,6 +242,98 @@ void main() {
         throwsA(isA<CondizioniNonAccettateException>()),
       );
       expect(fonte.cercati, isEmpty);
+    });
+  });
+
+  group('eBay e Shopify', () {
+    final daEbay = _a(
+      'Tex 700 ebay',
+      8,
+      fonte: FonteOfferte.ebay,
+      paese: 'IT',
+    );
+
+    testWidgets('partono insieme e ciascuna compare appena risponde', (
+      tester,
+    ) async {
+      final ebay = Completer<List<Annuncio>>();
+      final shopify = Completer<List<Annuncio>>();
+      final fonti = [
+        _FonteFinta((_) => ebay.future, fonte: FonteOfferte.ebay),
+        _FonteFinta((_) => shopify.future),
+      ];
+      await avvia(tester, fonti.first, fonti.last);
+      await tester.enterText(find.byType(TextField).at(0), 'Tex');
+      await tester.enterText(find.byType(TextField).at(1), '700');
+      await tester.tap(find.text('Cerca Offerte'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect([for (final f in fonti) f.cercati.length], [1, 1]);
+      expect(find.text('Cerco su eBay…'), findsOneWidget);
+      expect(find.text('Cerco su Shopify…'), findsOneWidget);
+
+      shopify.complete([_a('Tex 700 negozio', 5)]);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Apri su Shopify'), findsOneWidget);
+      expect(find.text('Cerco su eBay…'), findsOneWidget);
+
+      ebay.complete([daEbay]);
+      await tester.pumpAndSettle();
+      // Ognuna ha la sua migliore, anche se l'altra costa meno.
+      expect(find.text('La migliore'), findsNWidgets(2));
+      expect(
+        tester.getTopLeft(find.text('Apri su eBay')).dy,
+        lessThan(tester.getTopLeft(find.text('Apri su Shopify')).dy),
+      );
+    });
+
+    testWidgets('se eBay fallisce Shopify resta, e si riprova solo eBay', (
+      tester,
+    ) async {
+      var guasta = true;
+      final ebay = _FonteFinta(
+        (_) async => guasta
+            ? throw const FonteOfferteException(FonteOfferte.ebay, 'HTTP 502')
+            : [daEbay],
+        fonte: FonteOfferte.ebay,
+      );
+      final shopify = _FonteFinta((_) async => [_a('Tex 700 negozio', 5)]);
+      await cercaTex(tester, ebay, shopify);
+      expect(
+        find.text('eBay non ha risposto: potrebbero esserci altre Offerte.'),
+        findsOneWidget,
+      );
+      expect(find.text('Apri su Shopify'), findsOneWidget);
+
+      guasta = false;
+      await tester.tap(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apri su eBay'), findsOneWidget);
+      expect((ebay.cercati.length, shopify.cercati.length), (2, 1));
+    });
+
+    testWidgets('da fuori UE avvisa, e la migliore è quella UE', (
+      tester,
+    ) async {
+      await cercaTex(
+        tester,
+        _FonteFinta(
+          (_) async => [
+            _a('Tex 700 usa', 3, fonte: FonteOfferte.ebay, paese: 'US'),
+            daEbay,
+          ],
+          fonte: FonteOfferte.ebay,
+        ),
+      );
+      const avviso = 'Da fuori UE: possibili dazi e IVA';
+      expect(find.text('Tex 700 ebay'), findsOneWidget);
+      expect(find.text(avviso), findsNothing);
+
+      await tester.tap(find.text('Vedi altre 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tex 700 usa'), findsOneWidget);
+      expect(find.text(avviso), findsOneWidget);
     });
   });
 

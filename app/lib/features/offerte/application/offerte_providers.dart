@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mycomicbrain/core/data/exchange_rate_client.dart';
+import 'package:mycomicbrain/core/data/offerte/ebay_client.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
 import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/offerte/shopify_catalog_client.dart';
@@ -13,7 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Le fonti interrogate, nell'ordine in cui si mostrano.
 final fontiOfferteProvider = Provider<List<FonteOfferteClient>>(
-  (ref) => [ShopifyCatalogClient()],
+  (ref) => [EbayClient(), ShopifyCatalogClient()],
 );
 
 final tassiCambioClientProvider = Provider<TassiCambioClient>(
