@@ -343,6 +343,10 @@ class _Riga extends ConsumerWidget {
       });
     }
 
+    final inCollezione = ref.watch(
+      preferiteInCollezioneProvider.select((ids) => ids.contains(_dati.id)),
+    );
+
     final stato = switch (esito) {
       EsitoAttivo(disponibile: true) => _Stato.disponibile,
       EsitoAttivo() => _Stato.esaurita,
@@ -381,6 +385,13 @@ class _Riga extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (inCollezione)
+                Text(
+                  'Ora in collezione',
+                  style: AppTypography.labelMedium.copyWith(
+                    color: AppColors.accent,
+                  ),
+                ),
               switch (stato) {
                 _Stato.inCorso => Text('Ricontrollo…', style: piccolo),
                 _Stato.ignota => Text('—', style: piccolo),

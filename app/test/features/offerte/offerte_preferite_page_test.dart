@@ -7,11 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mycomicbrain/core/data/database.dart';
+import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
 import 'package:mycomicbrain/core/data/offerte/fonte_offerte_client.dart';
 import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
 import 'package:mycomicbrain/core/data/providers.dart';
 import 'package:mycomicbrain/core/data/settings_repository.dart';
 import 'package:mycomicbrain/core/design_system/design_system.dart';
+import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/condizioni_offerte.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
@@ -390,6 +392,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Annulla'), findsNothing);
     expect(await db.select(db.offertePreferiteTable).get(), isEmpty);
+  });
+
+  group('"Ora in collezione"', () {
+    late DriftComicsRepository catalogo;
+    late String copia;
+
+    /// Il Tex 1 entra in collezione dopo il salvataggio.
+    Future<void> compra() async {
+      catalogo = DriftComicsRepository(db);
+      copia = await catalogo.aggiungiCopia(
+        edizioneId: await catalogo.aggiungiEdizione(
+          operaId: await catalogo.aggiungiOpera(title: 'La mano rossa'),
+          serieId: await catalogo.aggiungiSerie(name: 'Tex'),
+          issueNumber: 1,
+        ),
+        status: StatoCopia.posseduta,
+        createdAt: DateTime.now().add(const Duration(minutes: 1)),
+      );
+    }
+
+    testWidgets('compare a elenco aperto, solo sul suo fumetto; venduta la '
+        'Copia sparisce', (tester) async {
+      await salva('1');
+      await salva('2', numero: '2');
+      await avvia(tester);
+      expect(find.text('Ora in collezione'), findsNothing);
+
+      await compra();
+      await tester.pumpAndSettle();
+      expect(find.text('Ora in collezione'), findsOneWidget);
+      // Non elimina e non propone nulla.
+      expect(await db.select(db.offertePreferiteTable).get(), hasLength(2));
+      expect(find.byType(SnackBar), findsNothing);
+
+      await catalogo.cambiaStatoCopia(id: copia, status: StatoCopia.venduta);
+      await tester.pumpAndSettle();
+      expect(find.text('Ora in collezione'), findsNothing);
+    });
+
+    testWidgets('senza rete, e accanto a "Esaurita" o "Scaduta"', (
+      tester,
+    ) async {
+      await salva('1');
+      await compra();
+      fonte.rispondi = (_) async => {
+        '1': AnnuncioTrovato(_annuncio('1'), disponibile: false),
+      };
+      await avvia(tester);
+      expect(find.text('Esaurita'), findsOneWidget);
+      expect(find.text('Ora in collezione'), findsOneWidget);
+
+      fonte.rispondi = (_) async => {'1': const AnnuncioFinito()};
+      await tester.tap(find.text('Aggiorna'));
+      await aspetta(tester);
+      expect(find.textContaining('Scaduta'), findsOneWidget);
+      expect(find.text('Ora in collezione'), findsOneWidget);
+
+      senzaRete.add(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Connessione assente'), findsOneWidget);
+      expect(find.text('Ora in collezione'), findsOneWidget);
+    });
   });
 
   testWidgets('il Visualizzatore non elimina e non registra', (tester) async {

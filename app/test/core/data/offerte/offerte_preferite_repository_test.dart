@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mycomicbrain/core/data/database.dart';
 import 'package:mycomicbrain/core/data/drift_comics_repository.dart';
 import 'package:mycomicbrain/core/data/offerte/offerte_preferite_repository.dart';
+import 'package:mycomicbrain/core/domain/copia.dart';
 import 'package:mycomicbrain/core/domain/offerte/annuncio.dart';
 import 'package:mycomicbrain/core/domain/offerte/corrispondenza.dart';
 import 'package:mycomicbrain/core/domain/offerte/fumetto_cercato.dart';
@@ -212,6 +213,33 @@ void main() {
     expect(await preferite.watchConteggio().first, (salvate: 2, scadute: 1));
     await preferite.impostaScaduta(chiave, null);
     expect(await preferite.watchConteggio().first, (salvate: 2, scadute: 0));
+  });
+
+  test('possedute: solo Copie possedute o prestate, con la data della più '
+      'recente', () async {
+    final opera = await catalogo.aggiungiOpera(title: 'Tex');
+    final date = <String, DateTime>{};
+    for (final (i, status) in StatoCopia.values.indexed) {
+      final edizione = await catalogo.aggiungiEdizione(operaId: opera);
+      for (final giorno in [20, 10 + i]) {
+        await catalogo.aggiungiCopia(
+          edizioneId: edizione,
+          // La più recente è sempre venduta: non deve contare.
+          status: giorno == 20 ? StatoCopia.venduta : status,
+          createdAt: DateTime(2026, 12, giorno),
+        );
+      }
+      if (status == StatoCopia.posseduta || status == StatoCopia.prestata) {
+        await catalogo.aggiungiCopia(
+          edizioneId: edizione,
+          status: status,
+          createdAt: DateTime(2026, 12, 5),
+        );
+        date[edizione] = DateTime(2026, 12, 10 + i);
+      }
+    }
+    final possedute = await preferite.watchPossedute().first;
+    expect({for (final e in possedute) e.id: e.ultimaCopia.toLocal()}, date);
   });
 
   test('ripristina rimette gli stessi dati con un id nuovo', () async {
