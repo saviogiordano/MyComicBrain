@@ -8,8 +8,8 @@ select tests.create_user('anna@example.com') as anna \gset
 
 select results_eq(
   format($$ select display_name from public.profiles where id = %L $$, :'anna'),
-  $$ values ('anna@example.com') $$,
-  'il Profilo nasce con l''email come nome visualizzato'
+  $$ values ('Utente') $$,
+  'il Profilo nasce senza usare l''email come nome (§20)'
 );
 
 select results_eq(

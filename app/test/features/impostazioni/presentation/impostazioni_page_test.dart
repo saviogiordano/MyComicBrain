@@ -812,10 +812,30 @@ void main() {
     expect(testuale, findsNothing);
     expect(find.text('PROVIDER FUMETTI'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('interruttore-ai')));
-    await tester.pumpAndSettle();
+    final interruttore = find.byKey(const ValueKey('interruttore-ai'));
 
+    // Senza consenso resta spenta (§20).
+    await tester.tap(interruttore);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('OpenRouter'), findsOneWidget);
+    await tester.tap(find.text('Non ora'));
+    await tester.pumpAndSettle();
+    expect(visivo, findsNothing);
+
+    await tester.tap(interruttore);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accetta e abilita'));
+    await tester.pumpAndSettle();
     expect(visivo, findsOneWidget);
     expect(testuale, findsOneWidget);
+
+    // Spegnerla non chiede nulla; riaccenderla richiede il consenso.
+    await tester.tap(interruttore);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(visivo, findsNothing);
+    await tester.tap(interruttore);
+    await tester.pumpAndSettle();
+    expect(find.text('Accetta e abilita'), findsOneWidget);
   });
 }

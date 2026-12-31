@@ -328,6 +328,42 @@ class _ImpostazioniPageState extends ConsumerState<ImpostazioniPage> {
     context.go('/dashboard');
   }
 
+  /// Accendere l'AI richiede il consenso all'invio dei dati (§20): si chiede
+  /// a ogni accensione, perché spegnerla lo revoca.
+  Future<void> _cambiaAi({required bool abilitata}) async {
+    if (abilitata) {
+      final accettato = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: AppColors.surfaceRaised,
+          scrollable: true,
+          title: const Text("Dove vanno i dati con l'AI"),
+          content: const Text(
+            "L'app invia al Provider AI che scegli in Impostazioni (OpenAI, "
+            'Claude di Anthropic, OpenRouter o un tuo server):\n\n'
+            '• le foto delle cover che scansioni;\n'
+            "• le domande all'Assistente e le parti della collezione che "
+            'servono per rispondere.\n\n'
+            'Il provider le tratta secondo le sue condizioni. Puoi revocare '
+            "il consenso quando vuoi spegnendo l'AI.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Non ora'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Accetta e abilita'),
+            ),
+          ],
+        ),
+      );
+      if (accettato != true || !mounted) return;
+    }
+    await ref.read(aiAbilitataProvider.notifier).imposta(abilitata: abilitata);
+  }
+
   /// Ripristina le cover cancellate dal bug di `ModificaSchedaPage` (voce di
   /// manutenzione una tantum — vedi
   /// [ComicsRepository.ripristinaCoverMancantiDaScansione]): chiede conferma,
@@ -642,11 +678,8 @@ class _ImpostazioniPageState extends ConsumerState<ImpostazioniPage> {
                             color: AppColors.textSecondary,
                           ),
                         ),
-                        onChanged: (abilitata) => unawaited(
-                          ref
-                              .read(aiAbilitataProvider.notifier)
-                              .imposta(abilitata: abilitata),
-                        ),
+                        onChanged: (abilitata) =>
+                            unawaited(_cambiaAi(abilitata: abilitata)),
                       ),
                     ),
                   ),
