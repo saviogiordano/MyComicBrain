@@ -516,7 +516,11 @@ L'app deve fornire una schermata di impostazioni personalizzate che permetta all
 
 ## AI abilitata
 
-Un interruttore abilita o disabilita tutta l'AI dell'app (Analisi Copertina e Assistente). È una preferenza del dispositivo ed è **disabilitato di default**. Da disabilitato:
+Un interruttore abilita o disabilita tutta l'AI dell'app (Analisi Copertina e Assistente). È una preferenza del dispositivo ed è **disabilitato di default**.
+
+A ogni accensione un avviso dice che cosa si invia (foto delle cover, domande all'Assistente e parti della collezione) e a chi, con "Accetta e abilita" e "Non ora": è il consenso richiesto da §20. Spegnere l'AI lo revoca. Chi l'aveva accesa prima che l'avviso esistesse la ritrova spenta.
+
+Da disabilitato:
 
 - le sezioni Provider AI non sono visibili; le configurazioni restano salvate e tornano attive riabilitando l'AI;
 - la Scansione non passa dal riconoscimento (§6): nel riepilogo ogni riga è "Da compilare" e apre l'inserimento manuale (§6.3), con la foto come cover;
@@ -764,7 +768,8 @@ L'utente deve avere il controllo sulle proprie fotografie e sui propri dati.
 
 Requisiti:
 
-- consenso esplicito all'utilizzo dell'immagine per l'analisi AI;
+- consenso esplicito all'invio di immagini, domande e dati della collezione al Provider AI (§12);
+- nome e Profilo visibili solo a chi condivide una Collezione con l'utente; l'email non fa mai da nome;
 - possibilità di eliminare le fotografie;
 - possibilità di cancellare la cronologia della conversazione con l'Assistente (§10), azione dedicata indipendente dall'eliminazione dell'account (che comunque la include);
 - possibilità di eliminare completamente l'account;

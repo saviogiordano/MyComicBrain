@@ -30,7 +30,9 @@ class SettingsRepository {
   final Preferences _preferences;
   final SecureStorage _secureStorage;
 
-  static const _chiaveAiAbilitata = 'settings.ai.abilitata';
+  /// Sostituisce `settings.ai.abilitata`, acceso senza dire dove vanno i
+  /// dati: chi l'aveva acceso deve acconsentire (§20).
+  static const _chiaveConsensoAi = 'settings.ai.consenso';
   static const _chiaveCondizioniOfferte = 'settings.offerte.condizioni';
   static const _chiaveApiKeyComics = 'settings.comics.apiKey';
 
@@ -66,10 +68,18 @@ class SettingsRepository {
   /// Se l'app può fare chiamate AI (Analisi Copertina e Assistente). Spenta
   /// finché l'utente non la accende: senza AI ogni Scansione si compila a
   /// mano. Le configurazioni dei provider restano salvate anche da spenta.
-  bool get aiAbilitata => _preferences.getString(_chiaveAiAbilitata) == 'true';
+  ///
+  /// Accesa vuol dire che l'utente ha acconsentito all'invio dei dati al
+  /// Provider AI, spegnerla revoca il consenso: si salva la data in cui l'ha
+  /// dato, vuota se spenta.
+  bool get aiAbilitata =>
+      _preferences.getString(_chiaveConsensoAi)?.isNotEmpty ?? false;
 
   Future<void> impostaAiAbilitata({required bool abilitata}) =>
-      _preferences.setString(_chiaveAiAbilitata, abilitata.toString());
+      _preferences.setString(
+        _chiaveConsensoAi,
+        abilitata ? DateTime.now().toUtc().toIso8601String() : '',
+      );
 
   // --- Condizioni delle Offerte (§37.8, non sensibile, di dispositivo) ---
 
